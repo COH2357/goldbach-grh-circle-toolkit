@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""研究台实时释放雷达：轮询 /api/overview 的 desk.activities，捡 released 高分空闲题。
+"""研究台实时释放雷达：单次读取 /api/overview 的 desk.activities，列出 released 高分空闲题。
 
-默认行为：每 120s 一轮、共 90 轮（约 3 小时）。用 --once 可只跑一轮做冒烟测试；
---interval / --rounds / --min-pts / --exclude-max / --log 均可从命令行覆盖。
+默认是一次只读快照（研究台规则禁止定时扫描/自动追逐涨分）。需要多轮观察时必须显式
+加 --allow-loop；--interval / --rounds / --min-pts / --exclude-max / --log 均可覆盖。
 """
 import argparse
 import json, os, re, sys, time, urllib.request, urllib.error
@@ -142,9 +142,10 @@ def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         description="Research desk release radar: poll /api/overview and report released high-value free tasks.",
     )
-    ap.add_argument("--interval", type=int, default=120, help="seconds between rounds (default: 120)")
-    ap.add_argument("--rounds", type=int, default=90, help="number of polling rounds (default: 90)")
+    ap.add_argument("--interval", type=int, default=120, help="seconds between rounds (only used with --allow-loop; default: 120)")
+    ap.add_argument("--rounds", type=int, default=1, help="number of polling rounds (default: 1; >1 requires --allow-loop)")
     ap.add_argument("--once", action="store_true", help="run a single round and exit (same as --rounds 1)")
+    ap.add_argument("--allow-loop", action="store_true", help="allow multi-round polling; research desk rules forbid scheduled scanning, use only with explicit human approval")
     ap.add_argument("--min-pts", type=int, default=800, help="minimum points for a task to be reported (default: 800)")
     ap.add_argument("--exclude-max", type=int, default=1226, help="points ceiling for the excluded Chebyshev-psi family (default: 1226)")
     ap.add_argument("--log", default=None, help="log file path (default: scripts/radar.log)")
@@ -197,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     rounds = 1 if args.once else args.rounds
+    if rounds > 1 and not args.allow_loop:
+        parser.error("multi-round polling requires --allow-loop (the research desk rules forbid scheduled scanning)")
     if args.interval <= 0:
         parser.error("--interval must be positive")
     if rounds <= 0:

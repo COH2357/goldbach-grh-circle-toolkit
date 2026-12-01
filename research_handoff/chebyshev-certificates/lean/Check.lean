@@ -1,0 +1,19 @@
+import BandedDirichlet
+import ChirpHornerMath
+import CompactWindow
+import GridInterpolation
+import PackedChirp
+import PackedConvolution
+import PhaseFixed
+
+#print axioms ChebyshevCertificates.CompactWindow.norm_window_le_one
+#print axioms ChebyshevCertificates.Phase.sum_phase_error
+#print axioms ChebyshevCertificates.Packing.guarded_conv_re
+#print axioms ChebyshevCertificates.Packing.guarded_conv_im
+#print axioms ChebyshevCertificates.Packing.packed_hadamard
+#print axioms ChebyshevCertificates.FixedPoint.QComplex.mul_error
+#print axioms ChebyshevCertificates.Grid.upper_on_cell
+#print axioms ChebyshevCertificates.Dirichlet.frequency_interpolant_error
+#print axioms ChebyshevCertificates.Dirichlet.time_interpolation_from_mesh
+#print axioms ChebyshevCertificates.Dirichlet.truncated_chirp_identity
+#print axioms ChebyshevCertificates.ChirpBounds.q40_horner_rounding_budget

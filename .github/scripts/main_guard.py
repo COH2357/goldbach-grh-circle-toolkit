@@ -17,11 +17,11 @@ MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 
 # Split token prefixes to avoid self-matching
 SECRET_PATTERNS = [
-    ("GitHub Classic PAT", re.compile(r"\b" + "gh" + "p_[A-Za-z0-9]{20,}\b")),
-    ("GitHub Fine-Grained PAT", re.compile(r"\b" + "github_" + "pat_[A-Za-z0-9_]{20,}\b")),
-    ("GitHub OAuth Token", re.compile(r"\b" + "gh" + "o_[A-Za-z0-9]{20,}\b")),
-    ("GitHub App Token", re.compile(r"\b" + "gh" + "s_[A-Za-z0-9]{20,}\b")),
-    ("OpenAI/API Secret Key", re.compile(r"\b" + "sk" + "-[A-Za-z0-9]{24,}\b")),
+    ("GitHub Classic PAT", re.compile(r"\b" + "gh" + r"p_[A-Za-z0-9]{20,}\b")),
+    ("GitHub Fine-Grained PAT", re.compile(r"\b" + "github_" + r"pat_[A-Za-z0-9_]{20,}\b")),
+    ("GitHub OAuth Token", re.compile(r"\b" + "gh" + r"o_[A-Za-z0-9]{20,}\b")),
+    ("GitHub App Token", re.compile(r"\b" + "gh" + r"s_[A-Za-z0-9]{20,}\b")),
+    ("OpenAI/API Secret Key", re.compile(r"\b" + "sk" + r"-[A-Za-z0-9]{24,}\b")),
     ("Private Key Header", re.compile(r"-----BEGIN " + r"(?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
 ]
 
@@ -40,8 +40,32 @@ FORBIDDEN_LEAN_RE = re.compile(
     re.MULTILINE,
 )
 
-WORKFLOW_SHA_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#@]+)@([^\s#]+)", re.MULTILINE)
+WORKFLOW_USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)", re.MULTILINE)
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _char_literal_end(src: str, i: int) -> int | None:
+    """Return the index just past a Lean char literal starting at i, if any.
+
+    Handles simple chars, backslash escapes and unicode escapes. Returns None when
+    the apostrophe is an identifier suffix (e.g. h') rather than a literal.
+    """
+    n = len(src)
+    j = i + 1
+    if j >= n:
+        return None
+    if src[j] == "\\":
+        j += 2
+        if j - 1 < n and src[j - 1] == "u" and j < n and src[j] == "{":
+            close = src.find("}", j + 1)
+            if close == -1:
+                return None
+            j = close + 1
+    else:
+        if src[j] in ("'", "\n"):
+            return None
+        j += 1
+    return j + 1 if j < n and src[j] == "'" else None
 
 
 def strip_lean_comments_and_strings(src: str) -> str:
@@ -80,6 +104,14 @@ def strip_lean_comments_and_strings(src: str) -> str:
             elif src[i : i + 2] == "--":
                 while i < n and src[i] != "\n":
                     i += 1
+            elif src[i] == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'!?")):
+                char_end = _char_literal_end(src, i)
+                if char_end is None:
+                    out.append(src[i])
+                    i += 1
+                else:
+                    out.append("''")
+                    i = char_end
             elif src[i] == '"':
                 in_str = True
                 out.append('""')
@@ -160,9 +192,18 @@ def main() -> int:
             checked["workflows"] += 1
             if "pull_request_" + "target" in text:
                 errors.append(f"[WORKFLOW SECURITY] {rel} uses dangerous pull_request_target trigger")
-            for m in WORKFLOW_SHA_RE.finditer(text):
-                action_ref, ref_ver = m.group(1), m.group(2)
-                if not action_ref.startswith("./") and not FULL_SHA_RE.match(ref_ver):
+            for m in WORKFLOW_USES_RE.finditer(text):
+                target = m.group(1)
+                if target.startswith("./"):
+                    continue  # local composite action, nothing to pin
+                if "@" not in target:
+                    errors.append(
+                        f"[WORKFLOW PINNING] {rel}: action `{target}` is missing a SHA pin "
+                        f"(append @<40-char commit SHA>)"
+                    )
+                    continue
+                action_ref, ref_ver = target.rsplit("@", 1)
+                if not FULL_SHA_RE.match(ref_ver):
                     errors.append(
                         f"[WORKFLOW PINNING] {rel}: action `{action_ref}@{ref_ver}` must be pinned to a full 40-char commit SHA"
                     )

@@ -23,6 +23,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `ExplicitChebyshevMertensKit`
 - `OscillatoryIntegralSmoothingKit`
 - `WeilDispersionKit`
+- `WindowCorrectionKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -45,6 +46,7 @@ import GoldbachCircleToolkit.SelbergSieveWheelKit
 import GoldbachCircleToolkit.ExplicitChebyshevMertensKit
 import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit
 import GoldbachCircleToolkit.WeilDispersionKit
+import GoldbachCircleToolkit.WindowCorrectionKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -580,5 +582,17 @@ theorem weilDispersionOneThirdMarginDemo {N R₀ M₁ L : ℝ}
       (R₀ ≤ N ^ (1 / 3 : ℝ) / L ^ (2 / 3 : ℝ) → M₁ * R₀ ^ (3 / 2 : ℝ) / N ≤ 1 / L) :=
   ⟨fun hR27 => kloosterman1926_two_sevenths_margin hN hR hL hR27 hM,
    fun hR13 => (weil_one_third_and_two_fifths_margin hN hR hL).1 hR13 hM⟩
+
+/-- Example 21: Windowed prime-power correction (`WindowCorrectionKit`): for every `n ≥ 4` and
+ANY window `W` inside `[0, n]`, the von Mangoldt Goldbach convolution over `W` minus the
+prime-log one is at most `4 * sqrt n * (log n)^2`.  Here `W = range (n + 1)` is the full range,
+whose difference is the global prime-power contamination. -/
+theorem windowCorrectionDemo (n : ℕ) (hn : 4 ≤ n) :
+    (∑ m ∈ Finset.range (n + 1), vonMangoldt m * vonMangoldt (n - m)) -
+      (∑ m ∈ Finset.range (n + 1),
+        (if Nat.Prime m then Real.log (m : ℝ) else 0) *
+          (if Nat.Prime (n - m) then Real.log ((n - m : ℕ) : ℝ) else 0)) ≤
+      (4 : ℝ) * √(n : ℝ) * (Real.log (n : ℝ)) ^ (2 : ℕ) :=
+  window_correction_le n hn (Finset.range (n + 1)) le_rfl
 
 end GoldbachCircleToolkitExamples

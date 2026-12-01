@@ -22,7 +22,7 @@ flowchart TD
     C --> C1["Selberg 筛权 & 任意无平方轮模: 本仓 SelbergSieveWheelKit (M17)<br/>二维筛权下界: SelbergTwinG1Lower + PR #6695 GsfLogPowerLower 族<br/>剩余类主项与 Vaughan: 本仓 ArithProgCircleKit + PrescribedResiduePacketsAC<br/>纤维 Plancherel & N^1/3: 本仓 FiberGaussCircleKit + CongruenceVarianceCircleKit"]
     D --> D1["Linnik 6 幂重数 (77760) & K-移位桥: 本仓 SelbergSieveWheelKit (M17)<br/>Linnik 零对角优控: 本仓 LinnikZeroDiagMajorantKit<br/>全次数 Weyl-Hua & 多项式 E3: 本仓 WeylDifferencingHuaKit + PolynomialEnergyKit<br/>二次黑盒障碍 & 剥离: 本仓 PolynomialMomentBarrierKit + QuadraticStructuralDecompKit"]
     E --> E1["psi/theta/Mertens 极限收口 & 阶跃端点 & 缺失类峰值: 本仓 ExplicitChebyshevMertensKit (M18)<br/>VdC 振荡积分 & 三角核 Mellin & Type-II 近邻: 本仓 OscillatoryIntegralSmoothingKit (M19)<br/>GRH 扭曲素数和: 本仓 lean/TwistedPrimeSumGRH/ (PR #3)<br/>0.94 壁垒证书 & 中心化 BV: goldbach-094-cert (#7183) + PR #6924 CenteredBVSubHalf"]
-    F --> F1["多 Agent 编排: goldbach-proof-teams (PR #7124/#7144)<br/>本地秒级迭代: 本仓 scripts/build_grh_stub.py + compile_fast.py<br/>提交前质检 & 无头片段: 本仓 verify_full_mathlib.py + check_guards.py + to_delivery_fragment.py (20/20)<br/>大仓瘦身/预算: lean-prune-tools + WESSELL0 20min/75min 回放评估"]
+    F --> F1["多 Agent 编排: goldbach-proof-teams (PR #7124/#7144)<br/>本地秒级迭代: 本仓 scripts/build_grh_stub.py + compile_fast.py<br/>提交前质检 & 无头片段: 本仓 verify_full_mathlib.py + check_guards.py + to_delivery_fragment.py (21/21)<br/>大仓瘦身/预算: lean-prune-tools + WESSELL0 20min/75min 回放评估"]
 ```
 
 ---
@@ -106,7 +106,7 @@ flowchart TD
    - 用本仓 [`scripts/build_grh_stub.py`](../scripts/build_grh_stub.py) 生成本地 GRH 轻量桩（**严禁提交桩文件！**），再用 [`scripts/compile_fast.py`](../scripts/compile_fast.py) 分层输出 `.olean`，单次编译从分钟级降到 10–25 秒。
    - 若本机没有 Lean/Mathlib 环境，可用 `wufangsihan-bit/goldbach-agent` 走 GitHub Actions 远程 40 秒编译。
 3. **提交前四道必过门禁（零罚分保命清单）**：
-   - **单文件拼装与本仓模块抄录**：[`scripts/assemble_module.py`](../scripts/assemble_module.py)（或 `goldbach-proof-teams` 的 `assemble.py --strict`）；若把本仓纯 Mathlib 模块直接抄入 `goldbach-proofs` 单文件交付，先用 [`scripts/to_delivery_fragment.py`](../scripts/to_delivery_fragment.py) 剥离版权注释头与局部 `import GoldbachCircleToolkit.*`（全部 20/20 模块实测通过 `local_check_proof`），归属写进提交说明而非文件注释。
+   - **单文件拼装与本仓模块抄录**：[`scripts/assemble_module.py`](../scripts/assemble_module.py)（或 `goldbach-proof-teams` 的 `assemble.py --strict`）；若把本仓纯 Mathlib 模块直接抄入 `goldbach-proofs` 单文件交付，先用 [`scripts/to_delivery_fragment.py`](../scripts/to_delivery_fragment.py) 剥离版权注释头与局部 `import GoldbachCircleToolkit.*`（全部 21/21 模块实测通过 `local_check_proof`），归属写进提交说明而非文件注释。
    - **静态守卫与闭包**：[`scripts/check_guards.py`](../scripts/check_guards.py) 或平台 `tools/check_goldbach_tool.py`（检查 0 处 `"`、`«»`、紧贴 `a%b`、`native_decide`、`sorry`、`partial`、文件 $\le 2\text{ MiB}$、以及 `comm_deps ≤ 16`）。
    - **全量 `import Mathlib` + 公理白名单**：[`scripts/verify_full_mathlib.py`](../scripts/verify_full_mathlib.py)（确认 `#print axioms` 仅含 `[propext, Classical.choice, Quot.sound]` 或空集）。
    - **Clean-Room 内核回放预算（20 分钟 vs 75 分钟，关键！）**：上游 `deploy/jenkins/verify_proof.py` 中，普通证明预算为 **`KERNEL_VERIFY_SECONDS = 20 * 60`（1,200 s）**；而只要依赖闭包触达 GRH 基座（`Lib.*` / `New.*` / `Main` / `Statements`），Stage-2 会自动切换到 **`GRH_KERNEL_VERIFY_SECONDS = 75 * 60`（4,500 s）** 与 **`GRH_PROOF_CPUS = 16`**（详见 [`docs/GRH_EXPLICIT_BOUNDS.md`](./GRH_EXPLICIT_BOUNDS.md) 第五节及 `@WESSELL0` `#7159` 教训）。组合多个含大量 `decide +kernel` 的数值证书前务必按对应配额估算回放时间。
@@ -119,10 +119,10 @@ flowchart TD
 ## 三、一键复验命令速查
 
 ```bash
-# 1. 一键复验本仓全部纯 Mathlib 定理与示例（20 模块、235 条声明，严格标准三公理；单模块峰值 RSS 约 6-7 GB）
+# 1. 一键复验本仓全部纯 Mathlib 定理与示例（21 模块、238 条声明，严格标准三公理；单模块峰值 RSS 约 6-7 GB）
 python verify.py --project "<path-to-goldbach-proofs>/lean"
 
-# 1b. 生成可直接抄入 goldbach-proofs 交付文件的无头片段并校验上游 local_check_proof（20/20 全过）
+# 1b. 生成可直接抄入 goldbach-proofs 交付文件的无头片段并校验上游 local_check_proof（21/21 全过）
 python scripts/to_delivery_fragment.py --all --repo "<path-to-goldbach-proofs>" --drop-header --out /tmp/frag
 
 # 2. 核验准备提交至 goldbach-proofs 的独立工具模块（上游官方四步检）

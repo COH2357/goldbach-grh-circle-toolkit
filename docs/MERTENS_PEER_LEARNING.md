@@ -1,5 +1,7 @@
 # 同行 Mertens 解法学习（mertens-learner，只读）
 
+Mertens 低段实验中的打包卷积、带状求和和连续网格误差工具见 [Chebyshev 零点和的批量核验](../research_handoff/chebyshev-certificates/README.md)。那里有真实纵坐标样本的复跑命令，也说明了怎样把这些工具接到 `0.94` 的单侧界。
+
 - 时间：2026-11-30 20:44–21:25（+08:00）
 - 范围：研究台 `L-goldbach-cut-*` 里 Mertens 相关题目（proved / 已提交 / 拆分链），重点看**别人在 Lean 里怎么组的**
 - 证据来源（都可复查）：

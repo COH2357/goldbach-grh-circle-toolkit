@@ -29,18 +29,20 @@ class DeskRadarParserTest(unittest.TestCase):
     def test_import_does_not_open_a_log(self) -> None:
         self.assertIsNone(desk_radar.logf)
 
-    def test_defaults_match_the_documented_loop(self) -> None:
+    def test_defaults_match_the_documented_single_snapshot(self) -> None:
         args = desk_radar.build_parser().parse_args([])
         self.assertEqual(args.interval, 120)
-        self.assertEqual(args.rounds, 90)
+        self.assertEqual(args.rounds, 1)
         self.assertFalse(args.once)
+        self.assertFalse(args.allow_loop)
         self.assertEqual(args.min_pts, 800)
         self.assertEqual(args.exclude_max, 1226)
         self.assertIsNone(args.log)
 
     def test_all_overrides_are_parsed(self) -> None:
         args = desk_radar.build_parser().parse_args(
-            ["--interval", "5", "--rounds", "2", "--min-pts", "100", "--exclude-max", "200", "--log", "x.log", "--once"]
+            ["--interval", "5", "--rounds", "2", "--min-pts", "100", "--exclude-max", "200",
+             "--log", "x.log", "--once", "--allow-loop"]
         )
         self.assertEqual(args.interval, 5)
         self.assertEqual(args.rounds, 2)
@@ -48,6 +50,7 @@ class DeskRadarParserTest(unittest.TestCase):
         self.assertEqual(args.exclude_max, 200)
         self.assertEqual(args.log, "x.log")
         self.assertTrue(args.once)
+        self.assertTrue(args.allow_loop)
 
 
 class DeskRadarCliTest(unittest.TestCase):
@@ -75,6 +78,12 @@ class DeskRadarCliTest(unittest.TestCase):
         proc = self.run_cli("--rounds", "0")
         self.assertEqual(proc.returncode, 2)
         self.assertIn("--rounds must be positive", proc.stderr)
+        self.assertNotIn("RADAR START", proc.stdout)
+
+    def test_multi_round_requires_allow_loop(self) -> None:
+        proc = self.run_cli("--rounds", "2")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--allow-loop", proc.stderr)
         self.assertNotIn("RADAR START", proc.stdout)
 
     def test_invalid_interval_exits_two_without_polling(self) -> None:

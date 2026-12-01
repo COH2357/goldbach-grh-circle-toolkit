@@ -10,7 +10,7 @@ Background (see Issue #2):
   (in both code and comments).
 
 Usage:
-  # Check and export all 20 pure-Mathlib toolkit modules against upstream guard:
+  # Check and export all 21 pure-Mathlib toolkit modules against upstream guard:
   python scripts/to_delivery_fragment.py --all --repo <goldbach-proofs> --drop-header --out /tmp/frag
 
   # Export one or more specific modules (without needing goldbach-proofs repo):
@@ -43,6 +43,7 @@ TOOLKIT_MODULES = [
     "ExplicitChebyshevMertensKit",
     "OscillatoryIntegralSmoothingKit",
     "WeilDispersionKit",
+    "WindowCorrectionKit",
 ]
 
 

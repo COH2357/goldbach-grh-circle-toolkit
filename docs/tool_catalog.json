@@ -90,6 +90,21 @@
       ]
     },
     {
+      "id": "WindowCorrectionKit",
+      "kind": "lean",
+      "stage": "harmonic",
+      "summary": "任意子窗口 von Mangoldt 与素数权之差 ≤ 4√n log²n（窗口素数幂修正）",
+      "path": "lean/GoldbachCircleToolkit/WindowCorrectionKit.lean",
+      "symbols": [
+        "window_correction_le",
+        "window_correction_ico_le"
+      ],
+      "import": "GoldbachCircleToolkit.WindowCorrectionKit",
+      "imports": [
+        "Mathlib"
+      ]
+    },
+    {
       "id": "ArithProgCircleKit",
       "kind": "lean",
       "stage": "residue",
@@ -429,7 +444,7 @@
         "python",
         "scripts/desk_radar.py"
       ],
-      "requires": "网络。默认 90 轮、每轮 120 秒；--once 单轮冒烟，--interval/--rounds/--min-pts/--exclude-max/--log 可覆盖",
+      "requires": "网络。默认单次只读快照；多轮需 --allow-loop（研究台规则禁止定时扫描）",
       "output": "stdout 和 scripts/radar.log"
     },
     {

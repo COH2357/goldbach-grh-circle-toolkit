@@ -10,7 +10,7 @@
 
 ## 本仓 M17–M19 社区工具纯 Mathlib 吸收总表（来源与解决问题一目了然）
 
-为方便社区直接零依赖复用，本仓已将 11 项高价值社区证明与工具提炼、一般化并独立重构进三个纯 Mathlib 模块（**0 社区依赖，全部通过 `verify.py` 235/235 三公理审计与 `to_delivery_fragment.py` 20/20 `local_check_proof` 守卫**）：
+为方便社区直接零依赖复用，本仓已将 11 项高价值社区证明与工具提炼、一般化并独立重构进三个纯 Mathlib 模块（**0 社区依赖，全部通过 `verify.py` 238/238 三公理审计与 `to_delivery_fragment.py` 21/21 `local_check_proof` 守卫**）：
 
 | 本仓纯 Mathlib 模块 | 核心吸收工具 / 公开声明 | 上游来源（模块 / PR / 讨论 / 作者） | 核心解决什么问题 |
 | :--- | :--- | :--- | :--- |
@@ -144,13 +144,13 @@
 | **Cut 图审计 / 无用前提拒绝 / 顾问式等价 Lint / 证书契约** | `@LarrySue` (PR `#6657`) / `@takomitkm` (PR `#6662`/`#6665`) / `@lyl7780` (PR `#6626`) | de Bruijn 扫描拒斥无用前提 `reduce-waste`；只读 SQLite Cut 图审计；跨文本命题等价提示；窗口区间证书生成器与格式契约 | 🟡 Open PR |
 | **`lean-prune-tools`** | `@Visio-Vanitas` · [`Visio-Vanitas/lean-prune-tools`](https://github.com/Visio-Vanitas/lean-prune-tools) | 零依赖 Python + `Init`-only 正确性证明的 `.olean` 常量图死模块剪枝器（`olean-prune`），以及毫秒级 SQLite 模块导入图索引与依赖环检查器（`import-index`） | 📦 外部仓公开 |
 | **`goldbach-agent`** | `@wufangsihan-bit` · [`wufangsihan-bit/goldbach-agent`](https://github.com/wufangsihan-bit/goldbach-agent) | 面向无本地 Lean 算力设备的 8 站猎手、空真前提检测器（`vacdet.py`）、批量 tactic hammer 与基于 GitHub Actions 的远程 Lean 40 秒编译流水线 | 📦 外部仓公开 |
-| **本仓工程脚本套件（`scripts/` + `verify.py`）** | 本仓独立原创（[`scripts/`](../scripts/)） | `build_grh_stub.py`（本地 GRH 轻量编译桩，从分钟级提速至 10–25 秒）、`compile_fast.py`、`assemble_module.py`、`verify_full_mathlib.py`、`check_guards.py`、`scan_open_gaps.py`、`to_delivery_fragment.py`（20/20 模块过上游 `local_check_proof`）、`verify.py`（235/235 三公理审计） | ✅ 本仓全通 |
+| **本仓工程脚本套件（`scripts/` + `verify.py`）** | 本仓独立原创（[`scripts/`](../scripts/)） | `build_grh_stub.py`（本地 GRH 轻量编译桩，从分钟级提速至 10–25 秒）、`compile_fast.py`、`assemble_module.py`、`verify_full_mathlib.py`、`check_guards.py`、`scan_open_gaps.py`、`to_delivery_fragment.py`（21/21 模块过上游 `local_check_proof`）、`verify.py`（238/238 三公理审计） | ✅ 本仓全通 |
 
 ---
 
 ## 与本仓模块的功能互补速查表
 
-| 你手头的子问题 | 优先直接用本仓纯 Mathlib 模块（0 外部依赖，20/20 过 `local_check_proof`） | 再视情况配合社区工具模块 |
+| 你手头的子问题 | 优先直接用本仓纯 Mathlib 模块（0 外部依赖，21/21 过 `local_check_proof`） | 再视情况配合社区工具模块 |
 | :--- | :--- | :--- |
 | 弱哥猜 `1+1+1` 接入 GRH 或对接 $4\times 10^{18}$ | `scripts/build_grh_stub.py`（本地秒编） | `Migrated/Adapter/{GRH,SmallEvenInputBinaryGoldbach}.lean`、`calr3/ternary-goldbach`、`PR #7068` |
 | 主弧精确分解、Ramanujan 和与局部模型转移 | `FareySobolevKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit` | 官方主干 26 模块（`MajorArcRamanujanExpansion`、`MajorArcModelTransfer`） |

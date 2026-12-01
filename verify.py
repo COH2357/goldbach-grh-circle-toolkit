@@ -222,6 +222,8 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.high_gcd_pairs_card_le",
     "GoldbachCircleToolkit.kloosterman1926_two_sevenths_margin",
     "GoldbachCircleToolkit.weil_one_third_and_two_fifths_margin",
+    "GoldbachCircleToolkit.window_correction_le",
+    "GoldbachCircleToolkit.window_correction_ico_le",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
@@ -260,6 +262,7 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkitExamples.minorArcShiftLiftDemo",
     "GoldbachCircleToolkitExamples.twistedKloostermanPrimeDemo",
     "GoldbachCircleToolkitExamples.weilDispersionOneThirdMarginDemo",
+    "GoldbachCircleToolkitExamples.windowCorrectionDemo",
 ]
 
 
@@ -311,6 +314,7 @@ def main() -> int:
         ("GoldbachCircleToolkit.ExplicitChebyshevMertensKit", lean_root / "GoldbachCircleToolkit" / "ExplicitChebyshevMertensKit.lean"),
         ("GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit", lean_root / "GoldbachCircleToolkit" / "OscillatoryIntegralSmoothingKit.lean"),
         ("GoldbachCircleToolkit.WeilDispersionKit", lean_root / "GoldbachCircleToolkit" / "WeilDispersionKit.lean"),
+        ("GoldbachCircleToolkit.WindowCorrectionKit", lean_root / "GoldbachCircleToolkit" / "WindowCorrectionKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -381,6 +385,7 @@ def main() -> int:
             "import GoldbachCircleToolkit.ExplicitChebyshevMertensKit",
             "import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit",
             "import GoldbachCircleToolkit.WeilDispersionKit",
+            "import GoldbachCircleToolkit.WindowCorrectionKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
