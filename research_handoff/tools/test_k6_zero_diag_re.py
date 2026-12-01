@@ -106,8 +106,11 @@ def test_c1(C1_val, label):
         r1 = base.solve_pointwise(z0, z1, mon_k6, b_info, 1)
         print(f"[{label} C1={C1_val:.4f} | {mode_name:20}] N=0 mod 3: {r0[0]:.5f} | N=1,2 mod 3: {r1[0]:.5f}")
         if mode_name != "L2-only":
-            act0 = [(b_list[k][0], round(r0[2][k], 4)) for k in range(len(b_list)) if r0[2][k] > 1e-4]
-            act1 = [(b_list[k][0], round(r1[2][k], 4)) for k in range(len(b_list)) if r1[2][k] > 1e-4]
+            # solve_pointwise already returns `active` as [(basis_name, weight), ...] filtered
+            # to the used basis functions (weight > 0.005, rounded to 3 decimals); do not index
+            # it by k or compare its tuple entries with floats.
+            act0 = r0[2]
+            act1 = r1[2]
             print(f"    active (0 mod 3): {act0}")
             print(f"    active (1 mod 3): {act1}")
 
