@@ -1,6 +1,6 @@
 # Major arcs under GRH (`MajorArcGRH`)
 
-File: `lean/TwistedPrimeSumGRH/MajorArcGRH.lean` (about 60 KB, 1,050 lines). It imports `TwistedPrimeSumGRH.TwistedPrimeSumGRH` and builds in about 70 s once that module is built. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
+Files: `lean/TwistedPrimeSumGRH/MajorArcGRH.lean` (about 60 KB, 1,050 lines) and `lean/TwistedPrimeSumGRH/MajorArcDesk.lean` (about 32 KB, the desk form; see below). It imports `TwistedPrimeSumGRH.TwistedPrimeSumGRH` and builds in about 70 s once that module is built. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
 
 GRH is the hypothesis `hGRH : TwistedGRH.GRHH`, which has the shape of `DirichletLNonvanishingRightOfHalf`. With `import Main`, pass `LFunction_ne_zero_of_half_lt_re`.
 
@@ -51,13 +51,28 @@ Helpers you may want:
 2. **Binary problems.** `major_arc_binary_prime` gives the main term ρ(m)·Σ_{q≤Q} μ(q)²c_q(m)/φ(q)², which is the truncated singular series times the number of representations by integers.
    - The second error term comes from the tail of the singular integral.
    - For squarefree q, |c_q(m)| = φ((q, m)), so that term is about (N/Q)·τ(m)·log Q, and it is small when Q is a small power of N.
-3. **Translating to desk statements.**
-   - `SPp L U α` is the desk sum `∑ θ(x) e(xα)` by `rfl` (see `Examples.lean`).
-   - Desk arcs often use 0 ≤ a ≤ q and integrate over [0, 1]. By periodicity, the arcs at a = 0 and a = q together are the arc around 0 used here. That conversion is not in this module.
+3. **Translating to desk statements.** `SPp L U α` is the desk sum `∑ θ(x) e(xα)` by `rfl`. For the desk's ∫₀¹ 1_𝔐 form, use `MajorArcDesk` (next section).
+
+## Desk form (`MajorArcDesk`)
+
+Desk statements integrate over [0, 1] against the indicator of {t | ∃ q a, 1 ≤ q ≤ Q, a ≤ q, (a, q) = 1, |t − a/q| ≤ Q/(qn)}. That set is `deskArcs n Q` by `rfl` (see `Examples.lean`, which checks it for Q = (Nat.log 2 (n+2))²). Their sums often run over k ≤ n or k < n + 3. So this file separates the arc radius denominator M from the length bound N, with M ≤ N ≤ 2M.
+
+| Theorem | Hypotheses | Statement |
+|---|---|---|
+| `integral_deskArcs` | f continuous and 1-periodic, 1 ≤ Q, 2Q² < M | ∫₀¹ 1_{deskArcs M Q} f = Σ_{q≤Q} Σ_{a<q, (a,q)=1} ∫_{a/q−Q/(qM)}^{a/q+Q/(qM)} f |
+| `integral_deskArcs_compl` | same | ∫₀¹ 1_{deskArcsᶜ} f = ∫₀¹ f − the arc sum |
+| `deskArcs_disjoint` | 2Q² < M | a point on two arcs forces the same (q, a) |
+| `major_arc_integral_gen`, `_prime_gen` | Q ≤ M ≤ N ≤ 2M, ‖Φ‖ ≤ B | as `major_arc_integral` with radius Q/(qM), constant 72·Km (72·(Km + 1) for θ) |
+| `major_arc_binary_desk`, `_prime_desk` | 16 ≤ N, 1 ≤ Q, 2Q² < M ≤ N ≤ 2M | ‖∫₀¹ 1_{deskArcs M Q} S₁S₂ e(−m·) − ρ(m)·Σ_{q≤Q} (μ/φ)²c_q(m)‖ ≤ 72·Km·Q²√Q·√N·log²N·(log N + 1) + Σ_q ‖(μ/φ)²c_q(m)‖·qM/(2Q) |
+
+- The disjointness comes from Farey spacing (`farey_sep`): distinct reduced fractions are at least 1/(qq') apart, and 2Q² < M makes the radii sum smaller than that.
+- The desk arcs at a = 0 and a = 1 (q = 1) meet [0, 1] in [0, r] and [1 − r, 1]. Periodicity folds them into the arc around 0.
+- With Q = (log₂(n+2))², the condition 2Q² < n holds for every large n.
+- The arc-measure bound vol([0,1] ∩ arcs n) ≤ 4Q²/n is already on desk main as `Conjectures.Goldbach.BulkCountEquivalence.arcs_volume`.
 
 ## Limitations
 
-- Arcs are given as a sum of interval integrals. An `∫₀¹ 1_𝔐` form, with disjointness for 2Q² ≤ N, is not proved here.
+- The ∫₀¹ 1_𝔐 form needs 2Q² < M, the condition for disjoint arcs.
 - The main term keeps the truncated singular series Σ_{q≤Q} μ²c_q/φ² as it is. Comparing it with the full singular series is elementary and is left to the user; several verified desk modules already contain such identities.
 - The constants are crude, like those of `TwistedPrimeSumGRH`.
 
@@ -69,4 +84,4 @@ lake env lean --root=<toolkit>/lean -o <out>/TwistedPrimeSumGRH/TwistedPrimeSumG
 lake env bash -c 'LEAN_PATH=$LEAN_PATH:<out> lean --root=<toolkit>/lean -o <out>/TwistedPrimeSumGRH/MajorArcGRH.olean <toolkit>/lean/TwistedPrimeSumGRH/MajorArcGRH.lean'
 ```
 
-For a desk delivery file, append the body of `MajorArcGRH.lean`, without its import line, to `TwistedPrimeSumGRH.lean`. The concatenation (about 400 KB) passes `local_check_proof`.
+Build `MajorArcDesk.lean` the same way after `MajorArcGRH.lean`. For a desk delivery file, append the bodies of `MajorArcGRH.lean` and `MajorArcDesk.lean`, without their import lines, to `TwistedPrimeSumGRH.lean`. The concatenation (about 435 KB) passes `local_check_proof`.

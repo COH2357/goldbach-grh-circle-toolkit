@@ -1,4 +1,4 @@
-import TwistedPrimeSumGRH.MajorArcGRH
+import TwistedPrimeSumGRH.MajorArcDesk
 
 /-!
 Usage examples. GRH is a hypothesis here so that this file needs no GRH package.
@@ -80,3 +80,26 @@ example (L U : ℕ) (α : ℝ) : MajorArcGRH.SPp L U α = ∑ n ∈ Finset.Ico L
 #print axioms MajorArcGRH.singular_integral
 #print axioms MajorArcGRH.major_arc_binary
 #print axioms MajorArcGRH.major_arc_binary_prime
+
+/-- The desk's literal arc set is `deskArcs n Q`. -/
+example (n : ℕ) : {t : ℝ | ∃ (q : ℕ) (a : ℕ), 1 ≤ q ∧ q ≤ Nat.log 2 (n + 2) ^ 2 ∧ a ≤ q ∧
+    a.Coprime q ∧ |t - (a : ℝ) / (q : ℝ)| ≤ ((Nat.log 2 (n + 2) ^ 2 : ℕ) : ℝ) / ((q : ℝ) * (n : ℝ))} =
+    MajorArcGRH.deskArcs n (Nat.log 2 (n + 2) ^ 2) := rfl
+
+open MajorArcGRH TwistedGRH in
+/-- Desk form with sums over `k ≤ n` (`N = n + 1`) and radius `Q/(qn)` (`M = n`). -/
+example (hGRH : GRHH) (n : ℕ) (hn : 16 ≤ n) (Q : ℕ) (hQ : 1 ≤ Q) (hQn : 2 * Q ^ 2 < n) (m : ℤ) :
+    ‖(∫ t in (0 : ℝ)..1, (deskArcs n Q).indicator
+        (fun t => SPp 0 (n + 1) t * SPp 0 (n + 1) t * TwistedGRHResidue.ex (-((m : ℝ) * t))) t) -
+      (rho 0 (n + 1) 0 (n + 1) m : ℂ) * ∑ q ∈ Finset.Icc 1 Q, mq q ^ 2 * cq q m‖ ≤
+      72 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt (n + 1 : ℕ) *
+          (Real.log (n + 1 : ℕ) ^ 2 * (Real.log (n + 1 : ℕ) + 1)) +
+        ∑ q ∈ Finset.Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * n / (2 * Q)) :=
+  major_arc_binary_prime_desk hGRH (by omega) hQ hQn (by omega) (by omega) (Nat.zero_le _) le_rfl
+    (Nat.zero_le _) le_rfl m
+
+#print axioms MajorArcGRH.integral_deskArcs
+#print axioms MajorArcGRH.integral_deskArcs_compl
+#print axioms MajorArcGRH.major_arc_binary_desk
+#print axioms MajorArcGRH.major_arc_binary_prime_desk
+#print axioms MajorArcGRH.major_arc_integral_prime_gen

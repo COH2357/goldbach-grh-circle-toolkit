@@ -483,7 +483,91 @@
    "signature": "theorem major_arc_binary_prime (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (h2QN : 2 * Q ≤ N) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) : ‖(∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q), SPp L₁ U₁ α * SPp L₂ U₂ α * ex (-((m : ℝ) * α))) - (rho L₁ U₁ L₂ U₂ m : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q m‖ ≤ 24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1)) + ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * N / (2 * Q))",
    "doc": "**Binary major arcs for prime-only sums under GRH.**",
    "use": "Same for θ-weighted sums."
+  },
+  {
+   "name": "MajorArcGRH.deskArcs",
+   "signature": "def deskArcs (M Q : ℕ) : Set ℝ",
+   "doc": "The desk's major arcs: `|t - a/q| ≤ Q/(qM)` with `1 ≤ q ≤ Q`, `a ≤ q`, `(a, q) = 1` (for example `Q = (Nat.log 2 (n + 2))²`, `M = n`).",
+   "use": "The desk arc set; the inline desk set is deskArcs n Q by rfl."
+  },
+  {
+   "name": "MajorArcGRH.farey_sep",
+   "signature": "lemma farey_sep {q a q' a' : ℕ} (hq : 1 ≤ q) (hq' : 1 ≤ q') (ha : a.Coprime q) (ha' : a'.Coprime q') (hne : ¬ (q = q' ∧ a = a')) : 1 / ((q : ℝ) * q') ≤ |(a : ℝ) / q - a' / q'|",
+   "doc": "Distinct reduced fractions are `1/(q q')` apart.",
+   "use": "Distinct reduced fractions are at least 1/(qq') apart."
+  },
+  {
+   "name": "MajorArcGRH.deskArcs_disjoint",
+   "signature": "lemma deskArcs_disjoint {M Q q a q' a' : ℕ} (hQM : 2 * Q ^ 2 < M) (hq : 1 ≤ q) (hqQ : q ≤ Q) (hq' : 1 ≤ q') (hqQ' : q' ≤ Q) (ha : a.Coprime q) (ha' : a'.Coprime q') {t : ℝ} (h1 : |t - a / q| ≤ rad M Q q) (h2 : |t - a' / q'| ≤ rad M Q q') : q = q' ∧ a = a'",
+   "doc": "For `2Q² < M` the desk arcs are pairwise disjoint.",
+   "use": "For 2Q² < M, a point on two desk arcs forces the same (q, a)."
+  },
+  {
+   "name": "MajorArcGRH.indicator_deskArcs_eq",
+   "signature": "lemma indicator_deskArcs_eq {M Q : ℕ} (hQM : 2 * Q ^ 2 < M) (f : ℝ → ℂ) (t : ℝ) : (deskArcs M Q).indicator f t = ∑ q ∈ Icc 1 Q, ∑ a ∈ (range (q + 1)).filter (fun a => a.Coprime q), (Set.Icc ((a : ℝ) / q - rad M Q q) ((a : ℝ) / q + rad M Q q)).indicator f t",
+   "doc": "Pointwise: the indicator of the desk arcs is the sum of the arc indicators.",
+   "use": "Pointwise: indicator of deskArcs = sum of arc indicators."
+  },
+  {
+   "name": "MajorArcGRH.integral_deskArcs",
+   "signature": "theorem integral_deskArcs {M Q : ℕ} (hQ : 1 ≤ Q) (hQM : 2 * Q ^ 2 < M) {f : ℝ → ℂ} (hf : Continuous f) (hper : Function.Periodic f 1) : ∫ t in (0 : ℝ)..1, (deskArcs M Q).indicator f t = ∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad M Q q)..((a : ℝ) / q + rad M Q q), f α",
+   "doc": "**Bridge to the desk form.** For a continuous `1`-periodic `f` and `2Q² < M`, `∫₀¹ 1_{deskArcs}(t) f(t) dt` equals the sum over `q ≤ Q`, `a < q` coprime of the arc integrals `∫_{a/q - Q/(qM)}^{a/q + Q/(qM)} f`; the desk arcs at `0` and `1` fold into the arc around `0`.",
+   "use": "∫₀¹ 1_{deskArcs} f = sum of arc integrals, for continuous 1-periodic f."
+  },
+  {
+   "name": "MajorArcGRH.integral_deskArcs_compl",
+   "signature": "theorem integral_deskArcs_compl {M Q : ℕ} (hQ : 1 ≤ Q) (hQM : 2 * Q ^ 2 < M) {f : ℝ → ℂ} (hf : Continuous f) (hper : Function.Periodic f 1) : ∫ t in (0 : ℝ)..1, (deskArcs M Q)ᶜ.indicator f t = (∫ t in (0 : ℝ)..1, f t) - ∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad M Q q)..((a : ℝ) / q + rad M Q q), f α",
+   "doc": "The complement form used by minor-arc statements.",
+   "use": "Complement (minor-arc) form."
+  },
+  {
+   "name": "MajorArcGRH.factor_bound_gen",
+   "signature": "lemma factor_bound_gen {q Q N M : ℕ} (hq : 1 ≤ q) (hqQ : q ≤ Q) (hN : 0 < N) (hM : 0 < M) (hNM : N ≤ 2 * M) {η : ℝ} (hη : |η| ≤ rad M Q q) : (Real.sqrt q + 2) * (Real.sqrt N + Real.sqrt |η| * N) ≤ 9 * Real.sqrt Q * Real.sqrt N",
+   "doc": "On the arc `|η| ≤ Q/(qM)` with `N ≤ 2M`: `(√q + 2)(√N + √|η| N) ≤ 9 √Q √N`.",
+   "use": "(√q+2)(√N+√|η|N) ≤ 9√Q√N on arcs of radius Q/(qM), N ≤ 2M."
+  },
+  {
+   "name": "MajorArcGRH.arc_point_gen",
+   "signature": "theorem arc_point_gen (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQM : Q ≤ M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) {q : ℕ} (hq : 1 ≤ q) (hqQ : q ≤ Q) {a : ℕ} (ha : a.Coprime q) {α : ℝ} (hα : |α - a / q| ≤ rad M Q q) : ‖SP L₁ U₁ α * SP L₂ U₂ α - mq q ^ 2 * (TI L₁ U₁ (α - a / q) * TI L₂ U₂ (α - a / q))‖ ≤ 18 * Km * Real.sqrt Q * Real.sqrt N * (Real.log N ^ 2 * (N * (Real.log N + 1)))",
+   "doc": "`arc_point` with arc radius `Q/(qM)` and segment lengths up to `N`, `M ≤ N ≤ 2M`.",
+   "use": "Pointwise arc bound with radius Q/(qM)."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_integral_gen",
+   "signature": "theorem major_arc_integral_gen (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQM : Q ≤ M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (Φ : ℝ → ℂ) {B : ℝ} (hB : ∀ α, ‖Φ α‖ ≤ B) : ‖∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad M Q q)..((a : ℝ) / q + rad M Q q), (SP L₁ U₁ α * SP L₂ U₂ α - mq q ^ 2 * (TI L₁ U₁ (α - a / q) * TI L₂ U₂ (α - a / q))) * Φ α‖ ≤ 72 * Km * B * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))",
+   "doc": "**Major-arc integral, radius `Q/(qM)`, segments up to `N`** (`M ≤ N ≤ 2M`).",
+   "use": "major_arc_integral with radius Q/(qM), M ≤ N ≤ 2M, constant 72Km."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_integral_prime_gen",
+   "signature": "theorem major_arc_integral_prime_gen (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQM : Q ≤ M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (Φ : ℝ → ℂ) {B : ℝ} (hB : ∀ α, ‖Φ α‖ ≤ B) : ‖∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad M Q q)..((a : ℝ) / q + rad M Q q), (SPp L₁ U₁ α * SPp L₂ U₂ α - mq q ^ 2 * (TI L₁ U₁ (α - a / q) * TI L₂ U₂ (α - a / q))) * Φ α‖ ≤ 72 * (Km + 1) * B * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))",
+   "doc": "Prime-only version of `major_arc_integral_gen`.",
+   "use": "Same for θ weights, constant 72(Km+1)."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_binary_desk",
+   "signature": "theorem major_arc_binary_desk (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (hQM : 2 * Q ^ 2 < M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) : ‖(∫ t in (0 : ℝ)..1, (deskArcs M Q).indicator (fun t => SP L₁ U₁ t * SP L₂ U₂ t * ex (-((m : ℝ) * t))) t) - (rho L₁ U₁ L₂ U₂ m : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q m‖ ≤ 72 * Km * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1)) + ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * M / (2 * Q))",
+   "doc": "**Binary major arcs in the desk form** (Λ weights). Arcs of radius `Q/(qM)` as in `deskArcs M Q`, segments inside `[0, N)` with `M ≤ N ≤ 2M`, and `2Q² < M`.",
+   "use": "Binary major arcs in the desk ∫₀¹ 1_arcs form (Λ)."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_binary_prime_desk",
+   "signature": "theorem major_arc_binary_prime_desk (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (hQM : 2 * Q ^ 2 < M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) : ‖(∫ t in (0 : ℝ)..1, (deskArcs M Q).indicator (fun t => SPp L₁ U₁ t * SPp L₂ U₂ t * ex (-((m : ℝ) * t))) t) - (rho L₁ U₁ L₂ U₂ m : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q m‖ ≤ 72 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1)) + ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * M / (2 * Q))",
+   "doc": "**Binary major arcs in the desk form** (prime-only `θ` weights).",
+   "use": "Binary major arcs in the desk ∫₀¹ 1_arcs form (θ)."
+  },
+  {
+   "name": "MajorArcGRH.SPp_add_one",
+   "signature": "lemma SPp_add_one (L U : ℕ) (α : ℝ) : SPp L U (α + 1) = SPp L U α",
+   "doc": "",
+   "use": "SPp is 1-periodic."
+  },
+  {
+   "name": "MajorArcGRH.SP_add_one",
+   "signature": "lemma SP_add_one (L U : ℕ) (α : ℝ) : SP L U (α + 1) = SP L U α",
+   "doc": "",
+   "use": "SP is 1-periodic."
   }
  ],
- "major_arc_module": "lean/TwistedPrimeSumGRH/MajorArcGRH.lean (namespace MajorArcGRH, imports TwistedPrimeSumGRH.TwistedPrimeSumGRH; guide docs/MAJOR_ARCS_GRH.md)"
+ "major_arc_module": "lean/TwistedPrimeSumGRH/MajorArcGRH.lean and MajorArcDesk.lean (namespace MajorArcGRH; guide docs/MAJOR_ARCS_GRH.md)"
 }

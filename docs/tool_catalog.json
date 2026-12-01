@@ -353,6 +353,26 @@
       ]
     },
     {
+      "id": "MajorArcDesk",
+      "kind": "lean",
+      "stage": "explicit-bounds",
+      "summary": "主弧积分的平台题面形式：∫₀¹ 1_{arcs} 与弧和互化（不相交 + 周期折叠）、半径 Q/(qM) 与长度 N 解耦、二元主项桥",
+      "path": "lean/TwistedPrimeSumGRH/MajorArcDesk.lean",
+      "symbols": [
+        "integral_deskArcs",
+        "integral_deskArcs_compl",
+        "major_arc_binary_prime_desk",
+        "deskArcs_disjoint"
+      ],
+      "references": [
+        "docs/MAJOR_ARCS_GRH.md"
+      ],
+      "import": "TwistedPrimeSumGRH.MajorArcDesk",
+      "imports": [
+        "TwistedPrimeSumGRH.MajorArcGRH"
+      ]
+    },
+    {
       "id": "tool_catalog",
       "kind": "cli",
       "stage": "discover",

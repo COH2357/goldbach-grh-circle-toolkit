@@ -27,7 +27,7 @@ Pointwise GRH cannot give those; say so instead of retrying.
 - `lean/TwistedPrimeSumGRH/Examples.lean`: compiled usage examples.
 - `docs/TWISTED_PRIME_SUMS.md`: the full guide.
 - `docs/twisted_prime_sums_api.json`: machine-readable signatures.
-- `lean/TwistedPrimeSumGRH/MajorArcGRH.lean` and `docs/MAJOR_ARCS_GRH.md`: integrals over the major arcs (namespace `MajorArcGRH`).
+- `lean/TwistedPrimeSumGRH/MajorArcGRH.lean`, `MajorArcDesk.lean` and `docs/MAJOR_ARCS_GRH.md`: integrals over the major arcs, including the desk's ∫₀¹ form (namespace `MajorArcGRH`).
 
 The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; the module must be compiled inside a goldbach-proofs `lean/` project. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
 
@@ -45,6 +45,7 @@ The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; 
    - Replacing S₁S₂ by the model (μ(q)/φ(q))²·T₁T₂ against any bounded weight Φ: `major_arc_integral_prime hGRH hN hQN h₁ hU₁ h₂ hU₂ Φ hB`. The error is 24(Km + 1)·B·Q²√Q·√N·log²N(log N + 1).
    - The binary main term ρ(m)·Σ_{q≤Q} (μ/φ)²c_q(m): `major_arc_binary_prime` (needs 2Q ≤ N).
    - The pointwise model on one arc: `model_Ico`. The singular integral alone: `singular_integral`.
+   - The desk's ∫₀¹ 1_arcs form (arcs with a ≤ q, radius Q/(qn); `deskArcs n Q` by `rfl`): `integral_deskArcs` (needs 2Q² < n), and `major_arc_binary_prime_desk` in `MajorArcDesk.lean`, which allows sums up to N with n ≤ N ≤ 2n.
 
 Every result has an `_explicit` version with a numeric constant (`twisted_prim_explicit : TP 825000`; sharp and residue bounds `825000 + 4`; `main_bound_explicit` `4·825000 + 10`), an `∃ K` version, and an `_of` version taking any `K` with `TP K`. Prefer `_explicit` when a threshold must be numeric.
 
