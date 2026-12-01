@@ -48,6 +48,7 @@ TOOLKIT_MODULES = [
 
 def to_delivery_fragment(text: str, drop_header: bool = True, drop_local_imports: bool = True) -> str:
     """Return an LF-only delivery fragment suitable for pasting into a submission file."""
+    text = text.lstrip("\ufeff")
     lines = text.replace("\r\n", "\n").replace("\r", "\n").splitlines()
     start_idx = 0
     if drop_header:
@@ -87,6 +88,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true", help="Process all 20 pure-Mathlib toolkit modules")
     ap.add_argument("--module", action="append", default=[], help="Specific module name(s), e.g. PolynomialEnergyKit")
     ap.add_argument("--drop-header", action="store_true", default=True, help="Drop leading copyright/doc header before first import (default: True)")
+    ap.add_argument("--keep-header", action="store_true", help="Keep the leading copyright/doc header instead of dropping it")
     ap.add_argument("--keep-local-imports", action="store_true", help="Keep `import GoldbachCircleToolkit.*` lines")
     ap.add_argument("--out", type=Path, default=None, help="Optional output directory to write fragment .lean files")
     ap.add_argument("--repo", type=Path, default=None, help="Optional goldbach-proofs repo root to run upstream local_check_proof")
@@ -129,7 +131,7 @@ def main() -> int:
             continue
         frag = to_delivery_fragment(
             src.read_text(encoding="utf-8"),
-            drop_header=args.drop_header,
+            drop_header=not args.keep_header,
             drop_local_imports=not args.keep_local_imports,
         )
         frag_bytes = frag.encode("utf-8")

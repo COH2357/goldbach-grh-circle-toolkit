@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > **成果总览（三个严格分离的验证层级）**
 > 1. **解析证明架构 + 全精确有理数/整数机器证书（零浮点信任）**：针对 `goldbach-proofs` 项目中的两项前沿攻坚难题——`L-goldbach-linnik-five-unconditional`（**定理 A**：无条件 $K=5$，将 Li–Liu 2026 年 10 月最新世界纪录 `arXiv:2610.15784v1` 的无条件 $K=6$ 推进至 **$K=5$**）与 `L-goldbach-linnik-six-subpower-shift`（**定理 B**：无条件 $K=6$ 次幂上界 $\sum_{i=1}^6 2^{\nu_i} \le N^{43/50}$，将 Discussion `#5705` 的 `0.909` 大幅推进至 **`0.86`**）——提出了全新的 **直接带符号多项式圆法 + 模 3 奇偶扭转权重 + 四分支 Ruelle 转移算子** 框架，并通过纯 Python 标准库（`fractions.Fraction` + `int`）脚本 [certify_uncond_k5_k6_exact.py](../tools/certify_uncond_k5_k6_exact.py) 完成了全部有限步骤的严格证明（61.5 秒内全部断言通过，零浮点依赖）。
-> 2. **Lean 4.36.0 机器形式化（1,387 行，0 `sorry`，全公理集严格为 `[propext, Classical.choice, Quot.sound]`）**：已在仓库固定工具链 Lean `v4.36.0` + Mathlib 下完整形式化三大核心数学桥梁模块，且全部通过仓库静态守卫检查（`check_static_guard.py`）。
+> 2. **Lean 4.36.0 机器形式化（1,387 行，0 `sorry`，全公理集严格为 `[propext, Classical.choice, Quot.sound]`）**：已在仓库固定工具链 Lean `v4.36.0` + Mathlib 下完整形式化三大核心数学桥梁模块，且全部通过本仓 `scripts/check_guards.py` 静态守卫检查。
 > 3. **外部解析文献输入（明确列出、绝不夸大）**：两项定理的大弧主项、小弧筛法 $L^2$ 上界以及无条件弱四次矩小弧例外集消失依赖于已发表/预印本解析数论定理（Pintz–Ruzsa 2020、Lichtman 2023、Platt–Trudgian 2015 / Khalfalah–Pintz 2006、Kumchev 2006 以及 `#5705` 第 8–10 楼验证的无条件弱四次矩），这些外部解析输入尚未在 Lean 中从头形式化，而是在 `linnik_five_direct_reduction` 中以显式数学假设接口严格承接。
 
 ---
@@ -109,7 +109,7 @@ $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + 
 
 ## 四、Lean 4.36.0 机器验证清单（全 0 `sorry`，严格标准公理集）
 
-全部三个 Lean 模块均在 `Lean v4.36.0 (`lean`)`（绑定仓库 Mathlib `fc4f59e5`）下独立通过编译，全部通过仓库静态守卫 [check_static_guard.py](../tools/check_static_guard.py)，并经 `#print axioms` 审计确认**所有定理仅依赖 `[propext, Classical.choice, Quot.sound]`**（无 `sorryAx`，无自定义公理，无 `native_decide`）：
+全部三个 Lean 模块均在 `Lean v4.36.0 (`lean`)`（绑定仓库 Mathlib `fc4f59e5`）下独立通过编译，全部通过本仓静态守卫 [check_guards.py](../../scripts/check_guards.py)，并经 `#print axioms` 审计确认**所有定理仅依赖 `[propext, Classical.choice, Quot.sound]`**（无 `sorryAx`，无自定义公理，无 `native_decide`）：
 
 | Lean 模块（点击查看） | 行数 | 已验证核心定理 | 数学作用 | 验证状态 |
 | :--- | :---: | :--- | :--- | :---: |
@@ -148,7 +148,7 @@ $$\forall (z, \tilde{z}) \in \mathcal{K}_{\rho_{K5}}^{(4D)}, \qquad \left|z^3 + 
 
 - 完整精确有理数/整数证书脚本：[certify_uncond_k5_k6_exact.py](../tools/certify_uncond_k5_k6_exact.py)（配套 46 组基础 4D 有理方向：[dirs_4d_k5.json](../tools/dirs_4d_k5.json)）
 - 三个 Lean 4.36.0 机器验证模块：`LinnikFiveTransfer4D.lean` (see upstream PR #7017)、`LinnikFiveSingularBridge.lean` (see upstream PR #7017)、`LinnikFiveDirectBridge.lean` (see upstream PR #7017)
-- 静态守卫检查脚本：[check_static_guard.py](../tools/check_static_guard.py)
+- 静态守卫检查脚本：[check_guards.py](../../scripts/check_guards.py)
 
 > [!TIP]
 > **可选后续推进方向（均等待你的确认后再执行，未对仓库或 GitHub 做任何改动）**

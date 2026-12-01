@@ -68,12 +68,20 @@ def pos_sieve_spec(arr_fft):
 #   Therefore int_m |S|^2 Re(H_j) <= ((C1 / 2) - 1) * full_signed_spec(H_j) * N! (EXACTLY!)
 
 def test_c1(C1_val, label):
+    def squared_basis(name, values, spectrum, positive_spectrum=None):
+        full = base.spec_val(np.abs(spectrum)**2)
+        pos = full if positive_spectrum is None else base.spec_val(positive_spectrum)
+        return (name, np.abs(values)**2, 0.0, pos, full)
+
+    # Gt² = (G0² + G1²) - 2G0G1. In |Gt²|² the same-sign products
+    # enter the upper sieve; the full signed spectrum enters the major-arc subtraction.
+    gt_positive = np.abs(F0**2 + F1**2)**2 + np.abs(2*F0*F1)**2
     basis_L2 = [
-        ("|G^2|^2",  np.abs(G**2)**2,    spec := base.spec_val(np.abs(Fall**2)**2)),
-        ("|G0^2|^2", np.abs(z0**2)**2,   base.spec_val(np.abs(F0**2)**2)),
-        ("|G0G1|^2", np.abs(z0*z1)**2,   base.spec_val(np.abs(F0*F1)**2)),
-        ("|G1^2|^2", np.abs(z1**2)**2,   base.spec_val(np.abs(F1**2)**2)),
-        ("|Gt^2|^2", np.abs(Gt**2)**2,   base.spec_val(np.abs(Ftil**2)**2)),
+        squared_basis("|G^2|^2", G**2, Fall**2),
+        squared_basis("|G0^2|^2", z0**2, F0**2),
+        squared_basis("|G0G1|^2", z0*z1, F0*F1),
+        squared_basis("|G1^2|^2", z1**2, F1**2),
+        squared_basis("|Gt^2|^2", Gt**2, Ftil**2, gt_positive),
     ]
     basis_Re = [
         ("Re(G0^2)",   np.real(z0**2),     full_signed_spec(F0**2)),
@@ -93,17 +101,14 @@ def test_c1(C1_val, label):
     # Wait: what about |G0|^2 * Re(G0^2) etc.? No, keep purely nonneg-coeff Re(G0^a G1^b)!
     # Wait: in base.py, solve_pointwise uses global base.C1_licht; override it cleanly:
     base.C1_licht = C1_val
-    mon_k6 = []
-    for deg in [2, 3, 4, 5, 6]:
-        for a in range(deg + 1):
-            b = deg - a
-            mon_k6.append((a, b, +1.0))
-            mon_k6.append((a, b, -1.0))
-
-    for mode_name, b_list in [("L2-only", basis_L2), ("L2 + ZeroDiag Re(H)", basis_L2 + basis_Re)]:
-        b_info = [(nm, val, 0.0, sp, sp) for (nm, val, sp) in b_list]
-        r0 = base.solve_pointwise(z0, z1, mon_k6, b_info, 0)
-        r1 = base.solve_pointwise(z0, z1, mon_k6, b_info, 1)
+    # A positive signed count must force a six-power representation.
+    # Lower-degree representation counts are subtracted in the direct reduction.
+    mon_k6 = [(a, deg - a, 1 if deg == 6 else -1)
+              for deg in range(2, 7) for a in range(deg + 1)]
+    re_terms = [(name, values, 0.0, spec, spec) for name, values, spec in basis_Re]
+    for mode_name, b_list in [("L2-only", basis_L2), ("L2 + ZeroDiag Re(H)", basis_L2 + re_terms)]:
+        r0 = base.solve_pointwise(z0, z1, mon_k6, b_list, 0)
+        r1 = base.solve_pointwise(z0, z1, mon_k6, b_list, 1)
         print(f"[{label} C1={C1_val:.4f} | {mode_name:20}] N=0 mod 3: {r0[0]:.5f} | N=1,2 mod 3: {r1[0]:.5f}")
         if mode_name != "L2-only":
             # solve_pointwise already returns `active` as [(basis_name, weight), ...] filtered

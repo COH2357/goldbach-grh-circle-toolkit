@@ -114,6 +114,12 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
     M_costs = [diag + (C1_licht / 2.0) * pos - full for (_, _, diag, pos, full) in basis_info]
     B_vals = np.column_stack([item[1] for item in basis_info])
     M_pts = np.column_stack([sgn * (z0 ** a) * (z1 ** b) for (a, b, sgn) in mon_list])
+    # Scaling both sides leaves the constraints unchanged and keeps small points
+    # near the origin visible to the LP solver's absolute feasibility tolerance.
+    scale = np.maximum(np.max(np.abs(M_pts), axis=1), np.max(np.abs(B_vals), axis=1))
+    scale[scale == 0] = 1.0
+    M_pts /= scale[:, None]
+    B_vals /= scale[:, None]
 
     n_vars = n_m + K_b + 1
     t_var = n_vars - 1
@@ -155,8 +161,11 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
 
         p_vals = M_pts @ x[:n_m]
         rhs_vals = B_vals @ x[n_m : n_m + K_b]
-        rel = np.where(rhs_vals > 1e-8, np.abs(p_vals) / np.maximum(rhs_vals, 1e-14), 1.0)
-        gaps = np.abs(p_vals) - rhs_vals
+        lhs_vals = np.abs(p_vals)
+        rel = np.full_like(rhs_vals, np.inf)
+        np.divide(lhs_vals, rhs_vals, out=rel, where=rhs_vals > 0)
+        rel[(rhs_vals == 0) & (lhs_vals == 0)] = 1.0
+        gaps = lhs_vals - rhs_vals
         wi_rel = int(np.argmax(rel))
         max_rel = float(rel[wi_rel])
         added = 0
@@ -180,7 +189,9 @@ def solve_pointwise(z0, z1, mon_list, basis_info, res_mod3):
             added += 1
         if added == 0:
             break
-    true_ratio = true_lhs / max(1.0, max_rel)
+    # A negative majorant, or a zero majorant with nonzero |P|, cannot
+    # be repaired by any finite rescaling of the candidate.
+    true_ratio = true_lhs / max(1.0, max_rel) if math.isfinite(max_rel) else math.nan
     active = [(basis_info[k][0], round(M_costs[k] * x[n_m + k], 3)) for k in range(K_b) if M_costs[k] * x[n_m + k] > 0.005]
     return true_ratio, max_rel, active
 
