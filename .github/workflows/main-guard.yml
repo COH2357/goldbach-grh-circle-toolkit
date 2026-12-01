@@ -28,3 +28,9 @@ jobs:
 
       - name: Run static security & Lean integrity guard
         run: python3 .github/scripts/main_guard.py
+
+      - name: Check the offline tool catalog is consistent
+        run: python3 scripts/check_tool_catalog.py
+
+      - name: Run the offline tooling test suite
+        run: python3 -m unittest discover -s tests -v
