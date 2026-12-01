@@ -191,8 +191,8 @@ class AssembleModuleCliTest(unittest.TestCase):
     def run_cli(self, *args: str) -> subprocess.CompletedProcess:
         return run_cli(ASSEMBLE_SCRIPT, *args, cwd=str(self.tmp))
 
-    def test_base_imports_survive_once_and_layer_imports_are_stripped(self) -> None:
-        """Only the base header survives; the layer header is peeled off; output is LF."""
+    def test_base_imports_survive_and_layer_imports_are_hoisted(self) -> None:
+        """Base header stays; the layer header is peeled off and its unique import is hoisted once."""
         base = write_text_file(self.tmp / "Base.lean", self.BASE)
         layer = write_text_file(self.tmp / "Layer.lean", self.LAYER, newline="\r\n")
         footer = write_text_file(self.tmp / "Footer.lean", self.FOOTER)
@@ -208,7 +208,14 @@ class AssembleModuleCliTest(unittest.TestCase):
         self.assertNotIn("\r", merged)
         self.assertEqual(merged.count("import Mathlib"), 1)
         self.assertEqual(merged.count("import Toolkit.Base"), 1)
-        self.assertNotIn("import GoldbachCircleToolkit.Sibling", merged)
+        # Assembler semantics (see scripts/assemble_module.py and tests/test_assemble_module.py):
+        # imports declared only by layers are hoisted once to the end of the base header, while
+        # imports of modules being inlined are dropped. `Sibling` is not inlined here, so it
+        # must appear exactly once and inside the header (before the first theorem).
+        self.assertEqual(merged.count("import GoldbachCircleToolkit.Sibling"), 1)
+        self.assertLess(
+            merged.index("import GoldbachCircleToolkit.Sibling"), merged.index("theorem base_ok")
+        )
         self.assertLess(merged.index("theorem base_ok"), merged.index("theorem layer_ok"))
         self.assertLess(merged.index("theorem layer_ok"), merged.index("theorem footer_ok"))
         self.assertTrue(merged.endswith("\n"))
