@@ -429,7 +429,7 @@
         "python",
         "scripts/desk_radar.py"
       ],
-      "requires": "网络。默认 90 轮，每轮 120 秒间隔",
+      "requires": "网络。默认 90 轮、每轮 120 秒；--once 单轮冒烟，--interval/--rounds/--min-pts/--exclude-max/--log 可覆盖",
       "output": "stdout 和 scripts/radar.log"
     },
     {

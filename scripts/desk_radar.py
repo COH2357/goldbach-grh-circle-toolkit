@@ -1,16 +1,23 @@
 # -*- coding: utf-8 -*-
-"""研究台实时释放雷达：每 120s 抓 /api/overview 的 desk.activities，捡 released 高分空闲题。"""
+"""研究台实时释放雷达：轮询 /api/overview 的 desk.activities，捡 released 高分空闲题。
+
+默认行为：每 120s 一轮、共 90 轮（约 3 小时）。用 --once 可只跑一轮做冒烟测试；
+--interval / --rounds / --min-pts / --exclude-max / --log 均可从命令行覆盖。
+"""
+import argparse
 import json, os, re, sys, time, urllib.request, urllib.error
+from pathlib import Path
 
 BASE = "https://www.movan.tech/goldbach"
 UA = {"User-Agent": "dsh-scout", "Accept": "application/json"}
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "radar.log")
-INTERVAL, ROUNDS = 120, 90
+DEFAULT_LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "radar.log")
 MIN_PTS, EXCL_MAX = 800, 1226
 
-logf = open(OUT, "a", encoding="utf-8", newline="\n")
+logf = None
 
 def L(msg):
+    if logf is None:
+        raise RuntimeError("radar log is not open; run main() first")
     logf.write(msg + "\n"); logf.flush()
     print(msg.encode("ascii", "backslashreplace").decode("ascii"), flush=True)
 
@@ -72,7 +79,6 @@ seen = set()
 last_max_at = 0
 reported = {}          # lemma_id -> dict (已报窗口，用于跟踪状态变化)
 rel_count = 0
-rnd = 0
 
 def handle_events(acts):
     global rel_count
@@ -131,42 +137,86 @@ def recheck():
         else:
             L("  STATUS %s pts=%s still FREE" % (r["id"][14:36], t.get("points")))
 
-L("")
-L("=== RADAR START %s  pid=%d  interval=%ds rounds=%d ===" % (
-    time.strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), INTERVAL, ROUNDS))
 
-for rnd in range(1, ROUNDS + 1):
-    ts = time.strftime("%H:%M:%S")
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        description="Research desk release radar: poll /api/overview and report released high-value free tasks.",
+    )
+    ap.add_argument("--interval", type=int, default=120, help="seconds between rounds (default: 120)")
+    ap.add_argument("--rounds", type=int, default=90, help="number of polling rounds (default: 90)")
+    ap.add_argument("--once", action="store_true", help="run a single round and exit (same as --rounds 1)")
+    ap.add_argument("--min-pts", type=int, default=800, help="minimum points for a task to be reported (default: 800)")
+    ap.add_argument("--exclude-max", type=int, default=1226, help="points ceiling for the excluded Chebyshev-psi family (default: 1226)")
+    ap.add_argument("--log", default=None, help="log file path (default: scripts/radar.log)")
+    return ap
+
+
+def _run(interval: int, rounds: int) -> None:
+    L("")
+    L("=== RADAR START %s  pid=%d  interval=%ds rounds=%d ===" % (
+        time.strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), interval, rounds))
+
+    for rnd in range(1, rounds + 1):
+        ts = time.strftime("%H:%M:%S")
+        try:
+            d = get("/api/overview")
+            if d is None:
+                L("%s R%02d overview=ERR 404" % (ts, rnd)); time.sleep(interval); continue
+            acts = (d.get("desk") or {}).get("activities") or []
+            if acts:
+                a0 = min(a["at"] for a in acts); a1 = max(a["at"] for a in acts)
+                if last_max_at and a0 > last_max_at + 1:
+                    L("%s R%02d GAP 上一轮最大 at=%d，本轮最早 at=%d，中间可能漏事件" % (ts, rnd, last_max_at, a0))
+                last_max_at = max(last_max_at, a1)
+                mins = (a1 - a0) / 60.0
+            else:
+                mins = 0
+            kinds = {}
+            for a in acts:
+                kinds[a.get("kind")] = kinds.get(a.get("kind"), 0) + 1
+            counts = d.get("counts") or {}
+            L("%s R%02d acts=%d span=%.1fmin %s open=%s accepted=%s | 累计 released=%d 窗口=%d" % (
+                ts, rnd, len(acts), mins, json.dumps(kinds, ensure_ascii=False),
+                counts.get("open"), counts.get("accepted"), rel_count, len(reported)))
+            handle_events(acts)
+            recheck()
+        except Exception as e:
+            L("%s R%02d EXC %r" % (ts, rnd, e))
+        if rnd < rounds:
+            time.sleep(interval)
+
+    L("=== RADAR END %s released累计=%d 窗口=%d ===" % (
+        time.strftime("%Y-%m-%d %H:%M:%S"), rel_count, len(reported)))
+    for lid, r in sorted(reported.items(), key=lambda kv: -kv[1]["pts"]):
+        L("SUMMARY %s pts=%s claimed_seen=%s closed_seen=%s | %s" % (
+            lid, r["pts"], r.get("claimed_seen", False), r.get("closed_seen", False), summarize(r["zh"], "", 90)))
+
+
+def main(argv: list[str] | None = None) -> int:
+    global MIN_PTS, EXCL_MAX, logf
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    rounds = 1 if args.once else args.rounds
+    if args.interval <= 0:
+        parser.error("--interval must be positive")
+    if rounds <= 0:
+        parser.error("--rounds must be positive")
+    if args.min_pts < 0:
+        parser.error("--min-pts must be non-negative")
+    if args.exclude_max < 0:
+        parser.error("--exclude-max must be non-negative")
+
+    MIN_PTS, EXCL_MAX = args.min_pts, args.exclude_max
+    log_path = Path(args.log) if args.log else Path(DEFAULT_LOG)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    logf = open(log_path, "a", encoding="utf-8", newline="\n")
     try:
-        d = get("/api/overview")
-        if d is None:
-            L("%s R%02d overview=ERR 404" % (ts, rnd)); time.sleep(INTERVAL); continue
-        acts = (d.get("desk") or {}).get("activities") or []
-        if acts:
-            a0 = min(a["at"] for a in acts); a1 = max(a["at"] for a in acts)
-            if last_max_at and a0 > last_max_at + 1:
-                L("%s R%02d GAP 上一轮最大 at=%d，本轮最早 at=%d，中间可能漏事件" % (ts, rnd, last_max_at, a0))
-            last_max_at = max(last_max_at, a1)
-            mins = (a1 - a0) / 60.0
-        else:
-            mins = 0
-        kinds = {}
-        for a in acts:
-            kinds[a.get("kind")] = kinds.get(a.get("kind"), 0) + 1
-        counts = d.get("counts") or {}
-        L("%s R%02d acts=%d span=%.1fmin %s open=%s accepted=%s | 累计 released=%d 窗口=%d" % (
-            ts, rnd, len(acts), mins, json.dumps(kinds, ensure_ascii=False),
-            counts.get("open"), counts.get("accepted"), rel_count, len(reported)))
-        handle_events(acts)
-        recheck()
-    except Exception as e:
-        L("%s R%02d EXC %r" % (ts, rnd, e))
-    if rnd < ROUNDS:
-        time.sleep(INTERVAL)
+        _run(args.interval, rounds)
+    finally:
+        logf.close()
+        logf = None
+    return 0
 
-L("=== RADAR END %s released累计=%d 窗口=%d ===" % (
-    time.strftime("%Y-%m-%d %H:%M:%S"), rel_count, len(reported)))
-for lid, r in sorted(reported.items(), key=lambda kv: -kv[1]["pts"]):
-    L("SUMMARY %s pts=%s claimed_seen=%s closed_seen=%s | %s" % (
-        lid, r["pts"], r.get("claimed_seen", False), r.get("closed_seen", False), summarize(r["zh"], "", 90)))
-logf.close()
+
+if __name__ == "__main__":
+    raise SystemExit(main())
