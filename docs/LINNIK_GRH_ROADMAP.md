@@ -39,11 +39,8 @@
 
 ### 3. `L-goldbach-linnik-six-subpower-shift`（`1,358 pt` | `active_claims = 1` | `pending = 0`）
 - **命题**：$\forall \varepsilon > 0$，充分大偶数 $N = p + q + \sum_{i=1}^6 2^{a_i}$ 且 $\sum 2^{a_i} \le N^\varepsilon$。
-- **数学突破状态（已推翻旧版 $\eta = 1/2$ 死墙判定）**：
-  - 通过我们的 **V3 短区间 Fejér–Gallagher 局部化桥 + 4 次物理空间 $L^2$ 筛 + 逐点 $L^2$ 优控**（详见讨论 [#7071](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7071)），在 GRH（`Main`）下已将阈值从 $\eta c(\lambda) > 1/2$ 彻底转化为 $c(\lambda) > 1/2$（对**任意**固定 $\varepsilon > 0$ 乃至亚幂次 $\exp((\log N)^{1/2+\delta})$ 全部打通！），在 Lichtman 筛（$C_1 = 6.7814$）下全剩余类净胜 **`+2.97% / +2.85%`**。
-- **诚实工程量评估**：
-  - **有限样本复算**。在模 $55335$ 的零对角 $\operatorname{Re}(H)$ 实验中，$C_1=8.008$ 的两组比值约为 0.8214、0.8214，$C_1=6.7814$ 的两组比值约为 1.0316、1.0321。这两次取值只给出样本比较。连续区域的逐点上界和奇异级数尾项仍需验证。
-  - 因此这是最具个人代表作意义的**重型长线旗舰工程**（需要先在 Lean 中落地一个亚 `6.92` 的上界筛常数）。
+- **Packet 2 进展**。在模 $55335$、$C_1=6.7814$ 的六幂实验中，去掉原点附近不可能出现的二、三次项，并用两条四进制 Markov 链检验拟合出的多项式。计入检验点后，两组候选比值约为 $0.72221$、$0.96126$。其他候选仍可重拟合，逐点证书和全模尾界仍待证明。[体内检验点、必要条件与复算](../research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md#packet-2-的必要条件与独立检验点)
+- 短区间局部化和筛法输入见[上游讨论 #7071](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7071)。
 
 ---
 
