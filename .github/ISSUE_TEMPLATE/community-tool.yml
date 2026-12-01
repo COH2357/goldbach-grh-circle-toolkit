@@ -1,0 +1,132 @@
+name: 社区工具候选收录
+description: 提交可复用的社区工具候选（声明、引理、脚本或纯想法），供维护者复查后决定是否收录进工具目录
+title: "[社区工具候选] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本表单用于 #16 的社区工具收录流程。候选可以是已有源码/声明，也可以是尚未形式化的纯想法。
+        审阅者会按本表单逐项复查；请尽量给出可独立验证的链接与复现命令。
+        若候选来自他人工作，请在「作者」与「拟保留的归属」中写明原作者、许可与引用链。
+
+  - type: input
+    id: author
+    attributes:
+      label: 作者 / 提交者
+      description: GitHub 账号或团队署名；如引用他人工作，请写明原作者与授权情况。
+      placeholder: "@github-handle（或团队名）"
+    validations:
+      required: true
+
+  - type: input
+    id: source_commit
+    attributes:
+      label: 固定 commit 的源码链接
+      description: 指向具体 commit 的永久链接（不要用分支或 latest 链接）。纯想法可留空，并在「可复用的声明或思想」中说明。
+      placeholder: https://github.com/<owner>/<repo>/blob/<40-char-sha>/<path>
+    validations:
+      required: false
+
+  - type: input
+    id: proposal_link
+    attributes:
+      label: PR / 讨论链接
+      description: 相关 PR、discussion 或任务的链接；没有则留空。
+      placeholder: https://github.com/.../pull/123
+    validations:
+      required: false
+
+  - type: dropdown
+    id: proposal_status
+    attributes:
+      label: 相关 PR / 讨论状态
+      description: 选择最接近的一项。
+      options:
+        - 未开启 PR / 纯想法
+        - PR 审核中
+        - PR 已合并
+        - 讨论中
+        - 已在其他仓库验证
+    validations:
+      required: true
+
+  - type: textarea
+    id: reusable_content
+    attributes:
+      label: 可复用的声明或思想
+      description: 一行或一段可复查的声明/思想：定理全名、精确陈述、假设与结论；若是思路，写清机制与适用条件。
+      placeholder: |
+        例：Conjectures.Goldbach.lemma_name :
+        假设 ...，则 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: direct_imports
+    attributes:
+      label: 直接 imports
+      description: 该工具的直接 import 列表（Mathlib、本仓模块、社区模块）。请同时写明直接依赖数以及直接+间接的社区依赖总数（当前平台上限 16）。
+      placeholder: |
+        import Mathlib
+        import Conjectures.Goldbach....
+    validations:
+      required: false
+
+  - type: textarea
+    id: closest_module
+    attributes:
+      label: 与本仓最接近模块的差异
+      description: 指出本仓现有模块中最近的对应物（例如 FareySobolevKit），并列出新增能力、更强或更弱的条件、是否重复。
+      placeholder: 与本仓 ... 相比，本候选新增 ...，但要求 ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: verification
+    attributes:
+      label: 验证证据
+      description: 选择当前最高等级的验证状态；复现命令与 CI 链接请在「验证细节 / 复现命令」中补充。
+      options:
+        - 仅作者报告
+        - 已独立复验
+        - 尚未验证
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification_details
+    attributes:
+      label: 验证细节 / 复现命令
+      description: 工具链与依赖锁定版本、编译或测试命令、退出码、公理检查结果、上游 CI 链接。没有验证证据可写「无」。
+      placeholder: |
+        pnpm/lake 版本或 Lean 4.36.0 + Mathlib 提交：
+        命令与退出码：
+        公理：
+    validations:
+      required: true
+
+  - type: textarea
+    id: reuse_cost
+    attributes:
+      label: 复用成本与约束
+      description: 例如消耗的额外幂槽位、导入闭包大小、所需的上游任务或模块、许可限制。没有可写「无」。
+      placeholder: 例：消耗一个额外幂槽位；导入闭包 2 个模块
+    validations:
+      required: true
+
+  - type: textarea
+    id: attribution
+    attributes:
+      label: 拟保留的归属
+      description: 收录后希望保留的署名、许可（如 Apache-2.0）及引用链。
+      placeholder: 作者 ...，来源 ...，许可 Apache-2.0
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我确认上述链接可公开复查，且本表单不含未公开的证明、token 或第三方版权材料。
+          required: true
