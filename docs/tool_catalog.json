@@ -191,6 +191,7 @@
       "import": "GoldbachCircleToolkit.WeilDispersionKit",
       "imports": [
         "Mathlib",
+        "GoldbachCircleToolkit.AnalyticTricksKit",
         "GoldbachCircleToolkit.KloostermanDispersionKit"
       ]
     },
