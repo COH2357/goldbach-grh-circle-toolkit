@@ -204,6 +204,24 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkit.weighted_closePair_mass_le",
     "GoldbachCircleToolkit.bilinear_closePair_mass_le",
     "GoldbachCircleToolkit.bilinear_nearDiag_mass_le",
+    "GoldbachCircleToolkit.minorArc_shift_lift",
+    "GoldbachCircleToolkit.small_q_minorArc_scale",
+    "GoldbachCircleToolkit.phase_sub_norm_le",
+    "GoldbachCircleToolkit.expPoly_sub_norm_le",
+    "GoldbachCircleToolkit.lipschitz_l4_interval_lower",
+    "GoldbachCircleToolkit.expPoly_l4_implies_pointwise_bound",
+    "GoldbachCircleToolkit.qResonant_phase_separates",
+    "GoldbachCircleToolkit.one_add_q_pow_mod_sq",
+    "GoldbachCircleToolkit.qResonant_coset_shift_eval",
+    "GoldbachCircleToolkit.twisted_incomplete_inv_sum_eq_dft",
+    "GoldbachCircleToolkit.phase_Ico_norm_le_inv_two_dist",
+    "GoldbachCircleToolkit.shifted_grid_geom_sum_le",
+    "GoldbachCircleToolkit.twisted_incomplete_inv_sum_bound",
+    "GoldbachCircleToolkit.twisted_incomplete_inv_sum_bound_prime",
+    "GoldbachCircleToolkit.uncentered_crossModulus_cauchy_schwarz",
+    "GoldbachCircleToolkit.high_gcd_pairs_card_le",
+    "GoldbachCircleToolkit.kloosterman1926_two_sevenths_margin",
+    "GoldbachCircleToolkit.weil_one_third_and_two_fifths_margin",
     "GoldbachCircleToolkitExamples.shortWindowSobolevDemo",
     "GoldbachCircleToolkitExamples.greedyHittingSetDemo",
     "GoldbachCircleToolkitExamples.vinogradovHalfDemo",
@@ -239,6 +257,9 @@ AUDIT_DECLS = [
     "GoldbachCircleToolkitExamples.vdcQuadraticPhaseDemo",
     "GoldbachCircleToolkitExamples.triSmoothMellinImagDecayDemo",
     "GoldbachCircleToolkitExamples.bilinearClosePairTypeIIDemo",
+    "GoldbachCircleToolkitExamples.minorArcShiftLiftDemo",
+    "GoldbachCircleToolkitExamples.twistedKloostermanPrimeDemo",
+    "GoldbachCircleToolkitExamples.weilDispersionOneThirdMarginDemo",
 ]
 
 
@@ -289,6 +310,7 @@ def main() -> int:
         ("GoldbachCircleToolkit.SelbergSieveWheelKit", lean_root / "GoldbachCircleToolkit" / "SelbergSieveWheelKit.lean"),
         ("GoldbachCircleToolkit.ExplicitChebyshevMertensKit", lean_root / "GoldbachCircleToolkit" / "ExplicitChebyshevMertensKit.lean"),
         ("GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit", lean_root / "GoldbachCircleToolkit" / "OscillatoryIntegralSmoothingKit.lean"),
+        ("GoldbachCircleToolkit.WeilDispersionKit", lean_root / "GoldbachCircleToolkit" / "WeilDispersionKit.lean"),
         ("Examples", lean_root / "Examples.lean"),
     ]
     for _, src in mods:
@@ -358,6 +380,7 @@ def main() -> int:
             "import GoldbachCircleToolkit.SelbergSieveWheelKit",
             "import GoldbachCircleToolkit.ExplicitChebyshevMertensKit",
             "import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit",
+            "import GoldbachCircleToolkit.WeilDispersionKit",
             "import Examples",
             "",
         ] + [f"#print axioms {d}" for d in AUDIT_DECLS]

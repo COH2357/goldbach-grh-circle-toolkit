@@ -38,7 +38,7 @@ def main() -> int:
     import goldbach  # type: ignore  # Upstream CGandGameEngineLearner/goldbach-proofs tool
 
     comm_imports = [x.strip() for x in args.community_imports.split(",") if x.strip()]
-    goldbach.local_check_proof(raw, {"module": args.module, "imports": []}, repo)
+    goldbach.local_check_proof(raw, {"module": args.module, "imports": comm_imports}, repo)
     print(f"[1/3] goldbach.local_check_proof PASS: {proof.name} ({len(raw):,d} bytes)")
 
     guard_js = repo / ".github" / "scripts" / "outside-guard.mjs"

@@ -22,6 +22,7 @@ Worked examples for all pure-Mathlib modules in `GoldbachCircleToolkit`:
 - `SelbergSieveWheelKit`
 - `ExplicitChebyshevMertensKit`
 - `OscillatoryIntegralSmoothingKit`
+- `WeilDispersionKit`
 Pure Mathlib (zero GRH or external axioms).
 -/
 import GoldbachCircleToolkit.FareySobolevKit
@@ -43,6 +44,7 @@ import GoldbachCircleToolkit.KloostermanDispersionKit
 import GoldbachCircleToolkit.SelbergSieveWheelKit
 import GoldbachCircleToolkit.ExplicitChebyshevMertensKit
 import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit
+import GoldbachCircleToolkit.WeilDispersionKit
 
 namespace GoldbachCircleToolkitExamples
 
@@ -545,5 +547,38 @@ theorem bilinearClosePairTypeIIDemo (M N : Finset ℕ) (hM : ∀ m ∈ M, 1 ≤ 
     (∑ uv ∈ nearDiagPairSet M N D, ‖a uv.1.1 * b uv.1.2‖ * ‖a uv.2.1 * b uv.2.2‖) ≤
       ((2 * (D : ℝ) + 1) * (T : ℝ)) * (∑ m ∈ M, ‖a m‖ ^ 2) * (∑ n ∈ N, ‖b n‖ ^ 2) :=
   bilinear_nearDiag_mass_le M N hM hN D K_max T hK hT a b
+
+/-- Example 20a: Global minor-arc shift-lift and small-modulus rescaling (`WeilDispersionKit`):
+if `t` avoids major arcs `(Q, M)` with `q * M ≤ N` and `q * Q₁ ≤ Q`, then EVERY shifted point
+`(h + t) / q` avoids major arcs `(Q, N)` AND `q * t` avoids major arcs `(Q₁, M / q)`. -/
+theorem minorArcShiftLiftDemo {Q Q₁ q : ℕ} {M N t : ℝ}
+    (hq : 1 ≤ q) (hM : 0 < M) (hN : 0 < N) (hqM : (q : ℝ) * M ≤ N) (hQ : q * Q₁ ≤ Q)
+    (h : ℤ) (ht : ¬ inMajorArc Q M t) :
+    ¬ inMajorArc Q N (((h : ℝ) + t) / (q : ℝ)) ∧
+      ¬ inMajorArc Q₁ (M / (q : ℝ)) ((q : ℝ) * t) :=
+  ⟨minorArc_shift_lift hq hM hN hqM h ht, small_q_minorArc_scale hq hM hQ ht⟩
+
+/-- Example 20b: Unconditional prime-modulus twisted affine incomplete Kloosterman bound
+(`WeilDispersionKit`, zero algebraic geometry): for `p = 7`, any nonzero `b, step : ZMod 7`,
+any real frequency twist `γ : ℝ`, and any interval `[M₀, M₀ + L)`,
+`‖twistedInvSum 7 b r₀ step γ M₀ L‖ ≤ 2^(1/4) * (2 L / 7^(1/4) + 7^(3/4) (1 + log 7))`. -/
+theorem twistedKloostermanPrimeDemo {b : ZMod 7} (hb : b ≠ 0) (r₀ : ZMod 7)
+    {step : ZMod 7} (hstep : step ≠ 0) (γ : ℝ) (M₀ L : ℕ) :
+    ‖twistedInvSum 7 b r₀ step γ M₀ L‖ ≤
+      (2 : ℝ) ^ (1 / 4 : ℝ) *
+        (2 * (L : ℝ) / (7 : ℝ) ^ (1 / 4 : ℝ) +
+          (7 : ℝ) ^ (3 / 4 : ℝ) * (1 + Real.log (7 : ℝ))) := by
+  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  exact twisted_incomplete_inv_sum_bound_prime hb r₀ hstep γ M₀ L
+
+/-- Example 20c: Unconditional cross-modulus dispersion margins surpassing Bauer's `N^(7/30)`
+record (`WeilDispersionKit`): elementary Kloosterman-1926 reaches `R₀ ≤ N^(2/7) / L^(4/7)`
+and Weil's bound reaches `R₀ ≤ N^(1/3) / L^(2/3)` (and `N^(2/5) / L^(2/5)` for `M₁ < R₀`). -/
+theorem weilDispersionOneThirdMarginDemo {N R₀ M₁ L : ℝ}
+    (hN : 0 < N) (hR : 0 < R₀) (hL : 0 < L) (hM : M₁ ≤ N ^ (1 / 2 : ℝ)) :
+    (R₀ ≤ N ^ (2 / 7 : ℝ) / L ^ (4 / 7 : ℝ) → M₁ * R₀ ^ (7 / 4 : ℝ) / N ≤ 1 / L) ∧
+      (R₀ ≤ N ^ (1 / 3 : ℝ) / L ^ (2 / 3 : ℝ) → M₁ * R₀ ^ (3 / 2 : ℝ) / N ≤ 1 / L) :=
+  ⟨fun hR27 => kloosterman1926_two_sevenths_margin hN hR hL hR27 hM,
+   fun hR13 => (weil_one_third_and_two_fifths_margin hN hR hL).1 hR13 hM⟩
 
 end GoldbachCircleToolkitExamples

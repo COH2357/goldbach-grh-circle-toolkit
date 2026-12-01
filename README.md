@@ -22,12 +22,12 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 - 🌀 **[GRH 扭曲素数和模块 (`lean/TwistedPrimeSumGRH/`)](./docs/TWISTED_PRIME_SUMS.md)**（社区 PR `#3` `@JasperHuwww`，配套 Agent Skill [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md)）：在 GRH 假设 `TwistedGRH.GRHH`（同构于 `DirichletLNonvanishingRightOfHalf`）下给出扭曲特征和、剩余类和与有理点 $a/q$ 附近 `N^ε` 界（依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`，25/25 公开声明实测通过 `#print axioms` 与 `local_check_proof`）。
 - 🧪 **[平台任务尝试记录 (`docs/attempts/`)](./docs/attempts/README.md)**：领取过的 `goldbach-proofs` 任务的命题原文、已有弹药、尝试路径、定量负结果与可编译的归约接口（首篇：Type-II 矩阵格点 `(1,1)`，`Jdeep = Rmain − Warc` 已形式化）。
 
-### 本仓 19 个纯 Mathlib 模块功能分组（全量 `verify.py` 214/214 通过，19/19 `local_check_proof` 洁净）
+### 本仓 20 个纯 Mathlib 模块功能分组（全量 `verify.py` 235/235 通过，20/20 `local_check_proof` 洁净）
 
 | 功能分组 | 本仓模块 | 核心解决什么问题 |
 | :--- | :--- | :--- |
 | **圆法核、采样、振荡积分与平滑核引擎** | `FareySobolevKit`、`AnalyticTricksKit`、`VinogradovReciprocalKit`、`FejerSamplingKit`、`PlancherelMellinPrimeKit`、`OscillatoryIntegralSmoothingKit` | Farey 剖分、Gallagher–Sobolev 短窗、Kronecker 证伪、指数倾斜 Dirichlet 核、Vinogradov 倒数和、任意测度大筛法、Plancherel/Mellin 与 1 行素数幂修剪；以及**独立解耦的纯 Mathlib van der Corput 一/二阶导数振荡积分检验、三角 Bartlett 平滑核复 Mellin 精确闭式与二次竖直衰减界，以及 Type-II 近对角/近邻除数质量双线性界** |
-| **指定剩余类、纤维、Kloosterman 与超越 $\sqrt{X}$ 色散圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit`、`KloostermanDispersionKit` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界、主特征纤维 DFT = Ramanujan 和精确恒等式、Hölder–Ramanujan 公式与模 $q$ 次弧 $\sup\times L^1$ 能量/三区间 $(Q, W)$ 配平；以及**显式 Pólya–Vinogradov 特征和界、Kloosterman 1926 精确四阶矩与零代数几何 $2^{1/4}p^{3/4}$ / 无平方因子 $\tau(q)^{1/4}q^{3/4}$ 界、不完全模逆指数和补全界，以及突破 $X^{1/2}$ 平方根壁垒至 $p \le X^{4/7}/L^{8/7}$ 的 Linnik–Friedlander–Iwaniec 离散双线性色散引擎** |
+| **指定剩余类、纤维、Kloosterman 与跨模色散圆法** | `ArithProgCircleKit`、`FiberGaussCircleKit`、`PrescribedResiduePacketsAC`、`CongruenceVarianceCircleKit`、`KloostermanDispersionKit`、`WeilDispersionKit` | 同余类一致 Vaughan Type-I、无互素假设纤维 Plancherel 与 $q$-缩放 GRH $N^{1/3}$ 配平、全模互素奇异级数一致下界、主特征纤维 DFT = Ramanujan 和精确恒等式、Hölder–Ramanujan 公式与模 $q$ 次弧 $\sup\times L^1$ 能量/三区间 $(Q, W)$ 配平；显式 Pólya–Vinogradov、Kloosterman 1926 四阶矩与 $2^{1/4}p^{3/4}$ / 无平方因子界、不完全模逆补全界与双线性色散；以及**全域次弧平移提升、指数多项式 $L^4\to L^\infty$ 逐点界、模 $q^2$ 特征陪集精确恒等式、带实频扭曲的仿射不完全 Kloosterman 和补全界、非中心化跨模色散 Cauchy–Schwarz、高 gcd 模对过滤（$\le R^2/G_0$），以及超越 Bauer $N^{7/30}$ 记录的 $N^{2/7}$（纯 Kloosterman 1926）与 $N^{1/3}$ / $N^{2/5}$（Weil）无条件色散裕度** |
 | **Selberg 筛权、无平方轮模、Linnik 幂和桥与加性组合** | `SelbergSieveWheelKit`、`LinnikZeroDiagMajorantKit`、`GreedyHittingSet` | 通用无平方乘性卷积与 Selberg 奇无平方筛权精确恒等式、任意无平方轮模容许剩余类 CRT 精确积与 $\varphi(W)^2$ 上界、任意底数有序幂和纤维重数统一界（二进制 6 幂 `77,760`）、精确 $K$ 项二幂拆分与短区间/有限 Goldbach → Linnik $K$-移位桥；偶/奇二幂单一项零对角 Parseval、带符号 `L² + Re(H)` 次弧优控桥、零概率确定性贪心命中集 |
 | **显式 Chebyshev / Mertens 极限收口、阶跃端点与缺失类 Fourier 峰值** | `ExplicitChebyshevMertensKit` | 无条件显式 $\psi(x)-\theta(x)$ 素数幂桥与 Schoenfeld/RH $\theta$-转移、Mertens 精确 Abel 求和 + 相对误差包络 + 零广义积分 $b\to\infty$ 极限收口至 Meissel–Mertens 常数 $M_0$（内置 `c·t/log t` 与 RH 幂次 `c·t^α` 闭式界）、严格/闭阶跃和连续区间有限端点判据，以及任意加权缺失剩余类迫使非零有理 Fourier 峰值 $\ge (\sum w)/(d-1)$ |
 | **高阶矩障碍、通用多项式能量与全次数 Weyl–Hua 引擎** | `PolynomialMomentBarrierKit`、`QuadraticStructuralDecompKit`、`PolynomialEnergyKit`、`WeylDifferencingHuaKit` | 全 $r\ge 2$ 二次黑盒矩 $1/2$ 障碍、贪心重整除纤维剥离、全次数 $\deg P\ge 2$ 差分核与 $E_2/E_3$ 界、纯 Mathlib Eisenstein 整数 $\mathbb{Z}[\omega]$ 范数除数界 $\le 6\tau(M)$、定量移位等差 $E_3$ 与 $q_{\mathrm{res}}$ 精确对冲，以及**全次数 $k\ge 2$ Weyl 差分法、显式 Weyl 次弧指数和界与全次数 Hua 引理** |
@@ -36,7 +36,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 ## 一、工具清单与归属总览 / Inventory & Provenance
 
-### A. 纯 Mathlib Lean 4.36.0 数学模块（19 大模块，0 `sorry`，严格标准公理集）
+### A. 纯 Mathlib Lean 4.36.0 数学模块（20 大模块，0 `sorry`，严格标准公理集）
 
 全部已通过 Lean `v4.36.0` + 全量 `import Mathlib` 编译与 `#print axioms` 审计，公理严格仅为 `[propext, Classical.choice, Quot.sound]`（**不依赖 GRH，不依赖任何 `goldbach-proofs` 社区模块**）：
 
@@ -133,9 +133,15 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
     - **三角（Bartlett）平滑核复 Mellin 变换精确闭式与二次竖直衰减**（吸收自 `GmSmoothingKernelMellin`）：`integral_triSmoothKernel_eq_one`、**`triSmoothMellin_eq_closed_form`**（$((e^{\delta s/2}-e^{-\delta s/2})/(\delta s))^2$）、`triSmoothMellin_eq_cosh_form`、**`triSmoothMellin_norm_le_min`**（$\le \min(e^{\delta|\operatorname{Re}s|},\; 4 e^{\delta|\operatorname{Re}s|}/(\delta^2\|s\|^2))$）与纯虚轴特化 **`triSmoothMellin_imag_axis_bound`**。
     - **Type-II 近对角 / 近邻除数质量计数与加权双线性界**（吸收推广自 `Type2ClosePairDivisorMass` `@houmy555809` PR `#7187`）：`card_prodFiber_le_divisors`、`card_closePairNeighbors_le_divisor_window`、**`card_closePairNeighbors_le_two_mul_D_mul_T`**（$\le 2DT$）、`card_closePairSet_le`、AM-GM 对称化 **`weighted_closePair_mass_le`**、因子分解 Type-II 近邻界 **`bilinear_closePair_mass_le`**（$\le 2DT\|a\|_2^2\|b\|_2^2$）与含对角完整近对角界 **`bilinear_nearDiag_mass_le`**（$\le (2D+1)T\|a\|_2^2\|b\|_2^2$）。
 
-20. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
-    - 提供 **36 个端到端可编译调用示例**（覆盖全部 19 个纯 Mathlib 模块，新增 M17–M19 共 9 个实操示例：`selbergLambdaAbsSumDemo`、`wheelThirtyAdmissibleDemo`、`binarySixPowerMultiplicityDemo`、`chebyshevPsiSubThetaDemo`、`mertensDivLogLimitClosureDemo`、`missingZeroResidueFourierPeakDemo`、`vdcQuadraticPhaseDemo`、`triSmoothMellinImagDecayDemo`、`bilinearClosePairTypeIIDemo`）。
-    - `verify.py` 自动编译全部 **20 个 Lean 模块**至临时目录、校验严格 LF 行尾，并对 **214 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
+20. **[`lean/GoldbachCircleToolkit/WeilDispersionKit.lean`](./lean/GoldbachCircleToolkit/WeilDispersionKit.lean)**（1,102 行，独立原创，静态守卫洁净：无 `"` / `«»` / `%`）
+    - **全域次弧平移提升与小模缩放**：`inMajorArc`、**`minorArc_shift_lift`**（$qM \le N$ 且 $t$ 避开 $(Q,M)$ 主弧 $\implies$ 全部平移点 $(h+t)/q$ 避开 $(Q,N)$ 主弧）与 **`small_q_minorArc_scale`**（$qQ_1 \le Q \implies qt$ 避开 $(Q_1, M/q)$ 主弧）。
+    - **指数多项式 $L^4 \to L^\infty$ 逐点界与模 $q^2$ 特征陪集**：`phase_sub_norm_le`、`expPoly_sub_norm_le`、`lipschitz_l4_interval_lower`、**`expPoly_l4_implies_pointwise_bound`**（$\|P(t_0)\|^5 \le 16 L U$）、`qResonant_phase_separates`、`one_add_q_pow_mod_sq` 与 **`qResonant_coset_shift_eval`**（精确证明模 $q^2$ 原始特征陪集满足 $\overline{\chi_0(a)}\chi_0(a+kq) = e(a_0 k / q)$）。
+    - **实频扭曲仿射不完全 Kloosterman 和补全界**：`twistedInvSum`、`twisted_incomplete_inv_sum_eq_dft`、`phase_Ico_norm_le_inv_two_dist`、**`shifted_grid_geom_sum_le`**（任意实频扭曲 $\gamma \in \mathbb{R}$ 与任意可逆步长 `step` 上 $L^1$ 格点和 $\le 2L + q(1+\log q)$）、**`twisted_incomplete_inv_sum_bound`**（对任意完备 Kloosterman 界 $K$ 给出 $(K/q)(2L + q(1+\log q))$），以及直连 `KloostermanDispersionKit` 的零代数几何素数比特化 **`twisted_incomplete_inv_sum_bound_prime`**（$\le 2^{1/4}(2L/p^{1/4} + p^{3/4}(1+\log p))$）。
+    - **非中心化跨模色散、高 gcd 过滤与超越 Bauer $N^{7/30}$ 的无条件参数裕度**：**`uncentered_crossModulus_cauchy_schwarz`**、**`high_gcd_pairs_card_le`**（$\#\{(q_1,q_2)\in[1,R]^2 : \gcd(q_1,q_2) > G_0\} \le R^2/G_0$）、**`kloosterman1926_two_sevenths_margin`**（纯 Kloosterman 1926 无条件达 $R_0 \le N^{2/7}/L^{4/7}$）与 **`weil_one_third_and_two_fifths_margin`**（Weil 界达全范围 $R_0 \le N^{1/3}/L^{2/3}$ 及 $M_1 < R_0$ 区 $R_0 \le N^{2/5}/L^{2/5}$）。
+
+21. **[`lean/Examples.lean`](./lean/Examples.lean)** 与 **[`verify.py`](./verify.py)**（一键全量复验脚本）
+    - 提供 **39 个端到端可编译调用示例**（覆盖全部 20 个纯 Mathlib 模块，新增 M20 共 3 个实操示例：`minorArcShiftLiftDemo`、`twistedKloostermanPrimeDemo`、`weilDispersionOneThirdMarginDemo`）。
+    - `verify.py` 自动编译全部 **21 个 Lean 模块**至临时目录、校验严格 LF 行尾，并对 **235 条公开声明**执行 `#print axioms` 严格白名单审计（仅允许 `[propext, Classical.choice, Quot.sound]`）。
 
 > **关联已合并主干模块（上游平台已公开）**：我们独立完成的平方根模长 $L^2$ 能量底座 `per_denominator_energy_sqrt` 已随 `L-goldbach-frontier-sqrt-modulus-arc-band` 验收合并至上游主干 [`lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean`](https://github.com/CGandGameEngineLearner/goldbach-proofs/blob/main/lean/Conjectures/Goldbach/FrontierSqrtModulusArcBand.lean)（构建于社区作者的 `Conjectures.Goldbach.FrontierGrhMediumZones` 与 `lsernau/grh-lean` 的 `Main` 之上）。
 
@@ -154,7 +160,7 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 | [`lean/TwistedPrimeSumGRH/`](./docs/TWISTED_PRIME_SUMS.md) & [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md) | 社区贡献（PR `#3` `@JasperHuwww`，依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`） | GRH 扭曲素数和工具模块（`sharp_twisted_bound`、`residue_twisted_bound`、`main_bound`、`eps_bound`、主弧渐近 `major_arc`、任意 β 的 `all_beta_bound`、指数权 `exp_twisted_bound` + 纯 Mathlib van der Corput 一二阶导数检验），25/25 声明公理洁净并原样通过 `local_check_proof`；常数已全部显式化（`twisted_prim_explicit : TP 825000` 及各定理的 `_explicit` 版，`#print axioms` 仅标准三公理）。 |
 | [`lean/TwistedPrimeSumGRH/MajorArcGRH.lean`](./docs/MAJOR_ARCS_GRH.md) | 社区贡献（`@JasperHuwww`，基于 `TwistedPrimeSumGRH`） | GRH 主弧积分工具：主弧上 `S₁S₂` 换成模型 `(μ(q)/φ(q))²T₁T₂` 对任意有界权 `Φ` 的积分误差 `major_arc_integral`（及素数版 `_prime`，θ 权即平台题面写法）、奇异积分 `singular_integral`、二元主项 `ρ(m)·Σ_{q≤Q} μ²c_q(m)/φ²` 的 `major_arc_binary`（及 `_prime`）；全部显式常数，`#print axioms` 仅标准三公理，与主模块拼接后通过 `local_check_proof`。 |
 | [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
-| [`scripts/to_delivery_fragment.py`](./scripts/to_delivery_fragment.py) | 独立原创（回应 Issue `#2` `@yanshiqwq`） | 自动剥离纯 Mathlib 模块文件头版权注释与局部 `import GoldbachCircleToolkit.*`，生成可直接抄入 `goldbach-proofs` 交付文件的无头片段并可选调用上游 `local_check_proof` 复检（19/19 全过）。 |
+| [`scripts/to_delivery_fragment.py`](./scripts/to_delivery_fragment.py) | 独立原创（回应 Issue `#2` `@yanshiqwq`） | 自动剥离纯 Mathlib 模块文件头版权注释与局部 `import GoldbachCircleToolkit.*`，生成可直接抄入 `goldbach-proofs` 交付文件的无头片段并可选调用上游 `local_check_proof` 复检（20/20 全过）。 |
 | [`scripts/build_grh_stub.py`](./scripts/build_grh_stub.py) | 脚本独立原创；内嵌 5 条类型签名镜像自上游 `lsernau/grh-lean` | 生成仅用于本地快速迭代的轻量 `Statements.olean` + `Main.olean`（将每次编译从分钟级降到 10~25 秒；**严禁提交桩文件**）。 |
 | [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |
 | [`scripts/verify_full_mathlib.py`](./scripts/verify_full_mathlib.py) | 独立原创 | 提交前模拟 CI 全量 `import Mathlib`、校验严苛 LF 行尾、解析 `#print axioms` 并按白名单拦截非法公理。 |
@@ -174,7 +180,7 @@ python research/grh-circle-toolkit/verify.py
 # 或在独立克隆仓库中指定任意已完成 lake build 的 lean 目录：
 python verify.py --project "$REPO/lean"
 ```
-> **内存提示**（感谢 `@yanshiqwq` 在 Issue `#2` 的独立 aarch64 实测）：`verify.py` 顺序编译全部 20 个 `import Mathlib` 模块，单个模块峰值 RSS 约 **6–7 GB**；总内存 `< 12 GiB` 的机器请保持顺序编译（勿并发起多个 `lean` 进程）。
+> **内存提示**（感谢 `@yanshiqwq` 在 Issue `#2` 的独立 aarch64 实测）：`verify.py` 顺序编译全部 21 个 `import Mathlib` 模块，单个模块峰值 RSS 约 **6–7 GB**；总内存 `< 12 GiB` 的机器请保持顺序编译（勿并发起多个 `lean` 进程）。
 
 ### 0b. 如何将纯 Mathlib 模块抄录进 `goldbach-proofs` 单文件交付（通过 `local_check_proof`）
 
@@ -183,9 +189,9 @@ python verify.py --project "$REPO/lean"
 2. **代码与注释共用整词黑名单**：正文及注释中均禁止出现 `import`、`Lean`、`extern`、`System`、`IO`、`Meta`、`Elab`、`attribute` 等整词，且除 `@[simp]` 外禁止 `@[...]`；
 3. **归属信息写进提交说明**：不要在交付 `.lean` 文件的注释里写版权或作者归属，改在 `submit` 提交说明中注明来源模块与作者。
 
-使用内置转换脚本即可一键剥离文件头及局部 `import GoldbachCircleToolkit.*`，并用上游守卫验证（目前 **19 / 19 全部纯 Mathlib 模块实测通过**）：
+使用内置转换脚本即可一键剥离文件头及局部 `import GoldbachCircleToolkit.*`，并用上游守卫验证（目前 **20 / 20 全部纯 Mathlib 模块实测通过**）：
 ```bash
-# 导出全部 19 个无头交付片段并用上游 local_check_proof 逐一复检：
+# 导出全部 20 个无头交付片段并用上游 local_check_proof 逐一复检：
 python scripts/to_delivery_fragment.py --all --repo "$REPO" --drop-header --out /tmp/frag
 
 # 仅导出指定模块：

@@ -10,7 +10,7 @@ Background (see Issue #2):
   (in both code and comments).
 
 Usage:
-  # Check and export all 19 pure-Mathlib toolkit modules against upstream guard:
+  # Check and export all 20 pure-Mathlib toolkit modules against upstream guard:
   python scripts/to_delivery_fragment.py --all --repo <goldbach-proofs> --drop-header --out /tmp/frag
 
   # Export one or more specific modules (without needing goldbach-proofs repo):
@@ -42,6 +42,7 @@ TOOLKIT_MODULES = [
     "SelbergSieveWheelKit",
     "ExplicitChebyshevMertensKit",
     "OscillatoryIntegralSmoothingKit",
+    "WeilDispersionKit",
 ]
 
 
@@ -83,7 +84,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description="Convert GoldbachCircleToolkit modules into local_check_proof-clean delivery fragments."
     )
-    ap.add_argument("--all", action="store_true", help="Process all 19 pure-Mathlib toolkit modules")
+    ap.add_argument("--all", action="store_true", help="Process all 20 pure-Mathlib toolkit modules")
     ap.add_argument("--module", action="append", default=[], help="Specific module name(s), e.g. PolynomialEnergyKit")
     ap.add_argument("--drop-header", action="store_true", default=True, help="Drop leading copyright/doc header before first import (default: True)")
     ap.add_argument("--keep-local-imports", action="store_true", help="Keep `import GoldbachCircleToolkit.*` lines")
