@@ -26,6 +26,9 @@ from itertools import combinations
 from math import comb, factorial, gcd, isqrt, sqrt
 import heapq, json, time
 
+if not __debug__:
+    raise SystemExit("The certificate requires assertions. Run Python without -O or PYTHONOPTIMIZE.")
+
 t0 = time.time()
 
 # ==============================================================================
@@ -635,14 +638,14 @@ def transfer4_upper(cx, cy, dx, dy):
     U_half = (F(m_shift) + log_r + loss) / 2
     return F(ceil_f(U_half * 10**9), 10**9)
 
-# Load the 43 exact rational 4D directions and verify ALL 4 symmetric images explicitly!
+# Compute a separate upper bound for each reflected direction.
 with open(str(Path(__file__).resolve().parent / "dirs_4d_k5.json")) as f:
-    raw_dirs4 = json.load(f)
+    raw_dirs4 = json.load(f, parse_float=F)
 
-print(f"[{time.time()-t0:.1f}s] Certifying {len(raw_dirs4)} x 4 = {4*len(raw_dirs4)} exact rational 4-branch Ruelle halfplanes...", flush=True)
+print(f"[{time.time()-t0:.1f}s] Certifying 4-branch Ruelle halfplanes for {len(raw_dirs4)} directions and their reflections...", flush=True)
 hps_exact = []
 for vec in raw_dirs4:
-    cx, cy, dx, dy = [F(str(x)) for x in vec]
+    cx, cy, dx, dy = map(F, vec)
     # Certify EVERY symmetric image independently (no unverified symmetry assumption!)
     imgs = {(cx, cy, dx, dy), (cx, -cy, dx, -dy), (cx, cy, -dx, -dy), (cx, -cy, -dx, dy)}
     for (a, b, c, d) in sorted(imgs):
@@ -651,18 +654,15 @@ for vec in raw_dirs4:
 
 print(f"[{time.time()-t0:.1f}s] All {len(hps_exact)} exact rational 4D halfplanes certified!", flush=True)
 
-# Exact integer-scaled Taylor-2 4D branch-and-bound over [-1, 1] x [0, 1] x [0, 1] x [-1, 1]!
-# (By exact algebraic identities |P_3(zbar, ztbar)| = |P_3(z, zt)| and |P_3(z, -zt)| = |P_3(z, zt)|,
-#  and since hps_exact is closed under (y,yt)->(-y,-yt) and (xt,yt)->(-xt,-yt),
-#  certifying y >= 0 and xt >= 0 rigorously certifies ALL of [-1, 1]^4!)
-#
-# Scale factor S = 2^30 (exact power of 2 -> every dyadic box midpoint is an EXACT integer!).
+# Use the entire cube. Reflected directions have independently rounded upper
+# bounds, so the computed halfplane intersection need not be reflection invariant.
 S = 1 << 30
 # Convert halfplanes: a*x + b*y + c*xt + d*yt <= rhs
-# Multiply by 10^9 so (A, B, C, D) are exact integers (since a,b,c,d have denom <= 1000 and rhs has denom <= 10^9)!
+# Check exact representability before converting the normals to integers.
 HP_DEN = 10**9
 HP_INT = []
 for (a, b, c, d, rhs) in hps_exact:
+    assert all((value * HP_DEN).denominator == 1 for value in (a, b, c, d))
     ai = int(a * HP_DEN)
     bi = int(b * HP_DEN)
     ci = int(c * HP_DEN)
@@ -687,11 +687,11 @@ H2_CERT = F(4, 25)  # 0.160000 < 0.160867
 TARGET_INT_40 = 40 * 4 * (S ** 3)
 
 def exact_taylor2_upper_25S3(x0, x1, y0, y1, xt0, xt1, yt0, yt1):
-    # Dyadic box has exact integer center (cx, cy, cxt, cyt) and exact integer half-widths (rx, ry, rxt, ryt)!
-    cx = (x0 + x1) >> 1; rx = (x1 - x0) >> 1
-    cy = (y0 + y1) >> 1; ry = (y1 - y0) >> 1
-    cxt = (xt0 + xt1) >> 1; rxt = (xt1 - xt0) >> 1
-    cyt = (yt0 + yt1) >> 1; ryt = (yt1 - yt0) >> 1
+    # Round centers down and radii up to cover both endpoints at unit grid width.
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    cxt, cyt = (xt0 + xt1) // 2, (yt0 + yt1) // 2
+    rx, ry = x1 - cx, y1 - cy
+    rxt, ryt = xt1 - cxt, yt1 - cyt
     # Exact integer complex arithmetic at center (scaled by S):
     # z2 = (cx^2 - cy^2, 2*cx*cy) [scale S^2]
     z2r = cx*cx - cy*cy; z2i = 2*cx*cy
@@ -737,8 +737,8 @@ def box_pruned_exact(x0, x1, y0, y1, xt0, xt1, yt0, yt1):
             return True
     return False
 
-print(f"[{time.time()-t0:.1f}s] Running 100% EXACT INTEGER 4D Taylor-2 branch-and-bound over [-1,1]x[0,1]x[0,1]x[-1,1]...", flush=True)
-root = (-S, S, 0, S, 0, S, -S, S)
+print(f"[{time.time()-t0:.1f}s] Running 100% EXACT INTEGER 4D Taylor-2 branch-and-bound over [-1,1]^4...", flush=True)
+root = (-S, S, -S, S, -S, S, -S, S)
 stack = [root]
 pruned = accepted = splits = 0
 while stack:
@@ -779,7 +779,7 @@ while stack:
 
 MARGIN2 = LHS2_RIG - H2_CERT * MFAC_K5
 assert MARGIN2 > 0
-print(f"[{time.time()-t0:.1f}s] *** EXACT INTEGER 4D B&B COMPLETELY CERTIFIED |P3(z,zt)| < 4/25 = 0.16 ON ALL OF [-1,1]^4! ***", flush=True)
+print(f"[{time.time()-t0:.1f}s] *** EXACT INTEGER 4D B&B COMPLETELY CERTIFIED |P3(z,zt)| < 4/25 = 0.16 on the certified halfplane intersection in [-1,1]^4! ***", flush=True)
 print(f"    splits={splits}, pruned={pruned}, accepted={accepted}", flush=True)
 print(f"  >>> THEOREM A CASE 2 (3 | N) EXACT RATIONAL MARGIN = +{float(MARGIN2):.6f} > 0 <<<", flush=True)
 print(f"\nALL EXACT RATIONAL ASSERTIONS PASSED IN {time.time()-t0:.1f}s!!", flush=True)

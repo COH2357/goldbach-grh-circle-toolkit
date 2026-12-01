@@ -20,7 +20,7 @@
   - [`docs/LINNIK_GRH_ROADMAP.md`](./LINNIK_GRH_ROADMAP.md)（2026-12-01 09:00 实时冲刺榜 + 8 条高分陷阱排雷清单）。
 - **核心研究报告与可复现数学脚本**（`research_handoff/`）：
   - [`research_handoff/reports/linnik_five_unconditional_breakthrough.md`](../research_handoff/reports/linnik_five_unconditional_breakthrough.md)（无条件 $K=5$ 与 $K=6, \eta=43/50$ 精确有理证书及 Lean 4 桥梁）
-  - [`research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md`](../research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md)（GRH 短区间 Fejér–Gallagher 桥突破 $\eta=1/2$ 至亚幂次、逐点 $L^2$ 优控、无条件零点剥离与 $K=4$ $C_1^*$ 相变图）
+  - [`research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md`](../research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md)（GRH 短区间 Fejér–Gallagher 桥的亚幂次候选方案、逐点 $L^2$ 优控、无条件零点剥离与 $K=4$ $C_1^*$ 相变图）
   - `research_handoff/tools/`：7 个核心可复现 Python LP/证书/Farey X-ray 脚本及 4D 方向数据。
 
 ### 2. 上游 `CGandGameEngineLearner/goldbach-proofs` 公开成果链接
@@ -33,7 +33,7 @@
 
 ## 二、核心数学结论与当前决策坐标（极简版）
 
-1. **短区间 Fejér–Gallagher 桥 + 逐点 $L^2$ 优控**：在 GRH 下将 $K=6$ 偏移上界从 $\eta > 1/2$ 推进至任意固定 $\varepsilon > 0$（乃至 $\exp((\log N)^{1/2+\delta})$），Lichtman 筛（$C_1 = 6.7814$）净胜 `+2.97% / +2.85%`；精确筛法门槛为 $C_1^* \approx 6.92$（纯经典 Selberg $C_1 = 8.008$ 即使加零对角 `Re(H)` 也仅达 `0.800 / 0.808`）。
+1. **短区间 Fejér–Gallagher 桥与逐点 $L^2$ 优控**。目标是 GRH 下的 $K=6$ 亚幂次偏移。Lichtman 筛常数 $C_1=6.7814$ 下，逐点 LP 在有限模型中给出的样本裕度为 $+2.97\%$ 和 $+2.85\%$。完整奇异级数的尾项和四维区域上的逐点估计仍需验证。
 2. **GRH $K=4$ 的精确第一道墙**：在逐点 $L^2$ 优控下所需门槛为 $C_1^* \approx 5.78$（对应分布水平 $\theta_{\mathrm{wf}} \approx 2/3$）；二元哥德巴赫 Farey X-ray 证实普通 $L^2$/大筛法对奇偶性反例 $f_{\mathrm{adv}}(n)=\Lambda(n)(1+\lambda(N-n))$ 存在不可突破的盲区。
 3. **当前最值得立刻发起冲刺的 Top 3 开放主干硬题（截至 `2026-12-01 09:00`，均 `open`、`pending = 0`）**：
    - **🥇 首选**：`L-goldbach-prescribed-residues-square-root-moduli`（`1,386 pt`）——无需 Lichtman 筛，纯 GRH（`Main`）+ 模数平均大筛法，复用 `FrontierGrhMediumZones`（`comm_deps = 1`）+ `FejerSamplingKit` / `VinogradovReciprocalKit`。

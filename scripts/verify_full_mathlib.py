@@ -12,6 +12,7 @@ Independently authored.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -20,6 +21,34 @@ import tempfile
 from pathlib import Path
 
 from lean_project import find_exe, lake_lean_path, project_env
+
+
+def read_audit_output(output: str, source: Path, audit_line: int) -> list[tuple[str, set[str]]]:
+    """Display Lean diagnostics and collect reports from the appended command."""
+    reports = []
+    for line in output.splitlines():
+        try:
+            message = json.loads(line)
+        except ValueError:
+            print(line)
+            continue
+        if not isinstance(message, dict) or not isinstance(message.get("data"), str):
+            print(line)
+            continue
+        data = message["data"]
+        pos = message.get("pos", {})
+        filename = message.get("fileName", "")
+        if message.get("severity") != "information":
+            print(f"{filename}:{pos.get('line')}:{pos.get('column')}: {message.get('severity')}: {data}")
+            continue
+        print(data)
+        if Path(filename) != source or pos.get("line") != audit_line:
+            continue
+        report = re.fullmatch(r"'(.+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", data)
+        if report:
+            axioms = {item.strip() for item in (report[2] or "").split(",") if item.strip()}
+            reports.append((report[1], axioms))
+    return reports
 
 
 def main() -> int:
@@ -49,7 +78,9 @@ def main() -> int:
             mod_text = "import Mathlib\n" + text
     else:
         mod_text = text
-    mod_text = mod_text.rstrip() + f"\n\n#print axioms {args.theorem}\n"
+    mod_text = mod_text.rstrip() + "\n\n"
+    audit_line = mod_text.count("\n") + 1
+    mod_text += f"#print axioms {args.theorem}\n"
 
     lean_dir = args.repo.resolve() / "lean"
     env = project_env(lean_dir, args.elan_home)
@@ -70,10 +101,10 @@ def main() -> int:
         tmp = Path(td) / f"_verify_{src.stem}.lean"
         tmp.write_bytes(mod_text.encode("utf-8"))
         print(f"Verifying {src.name} (theorem={args.theorem}, inject_mathlib={args.inject_mathlib}) ...")
-        res = subprocess.run([lean_exe, "-R", str(td), str(tmp)], cwd=lean_dir, env=env, capture_output=True, text=True)
+        res = subprocess.run([lean_exe, "--json", "-R", str(td), str(tmp)], cwd=lean_dir, env=env,
+                             capture_output=True, encoding="utf-8")
 
-    if res.stdout:
-        print(res.stdout, end="")
+    reports = read_audit_output(res.stdout, tmp, audit_line)
     if res.stderr:
         print(res.stderr, end="", file=sys.stderr)
     if res.returncode != 0:
@@ -81,22 +112,18 @@ def main() -> int:
         return res.returncode
 
     allowed = {a.strip() for a in args.allowed_axioms.split(",") if a.strip()}
-    m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", res.stdout)
-    if not m:
-        if "does not depend on any axioms" in res.stdout:
-            found: set[str] = set()
-        else:
-            print("ERROR: Could not parse `#print axioms` output!", file=sys.stderr)
-            return 3
-    else:
-        found = {a.strip() for a in m.group(1).split(",") if a.strip()}
+    if len(reports) != 1:
+        print(f"ERROR: Expected one axiom report for {args.theorem}, got {len(reports)}. "
+              "Use the fully qualified declaration name.", file=sys.stderr)
+        return 3
+    name, found = reports[0]
 
     disallowed = found - allowed
     if disallowed:
         print(f"ERROR: Disallowed axioms found: {sorted(disallowed)} (allowed: {sorted(allowed)})", file=sys.stderr)
         return 4
 
-    print(f"PASS! Axioms verified: {sorted(found)}")
+    print(f"PASS! Axioms verified for {name}: {sorted(found)}")
     return 0
 
 

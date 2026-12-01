@@ -1030,10 +1030,8 @@ theorem high_gcd_pairs_card_le (R : ℕ) {G₀ : ℕ} (hG : 1 ≤ G₀) :
     _ ≤ (R : ℝ) ^ 2 * (1 / (G₀ : ℝ)) := mul_le_mul_of_nonneg_left htelesc (sq_nonneg _)
     _ = (R : ℝ) ^ 2 / (G₀ : ℝ) := by ring
 
-/-- **Unconditional Kloosterman-1926 `R₀ ≤ N^(2/7)` Dispersion Margin**:
-using ONLY KloostermanDispersionKit's elementary 1926 bound (`p^(3/4)`, zero Weil bound!),
-the cross-modulus dispersion ratio `M₁ * R₀^(7/4) / N` stays `≤ 1 / L` uniformly for ALL
-`M₁ ≤ √N` and ALL `R₀ ≤ N^(2/7) / L^(4/7)` — already surpassing Bauer's `N^(7/30)` world record. -/
+/-- Parameter comparison for a dispersion estimate with ratio M₁ * R₀^(7/4) / N.
+The bounds on M₁ and R₀ imply the required saving 1 / L. -/
 theorem kloosterman1926_two_sevenths_margin {N R₀ M₁ L : ℝ}
     (hN : 0 < N) (hR : 0 < R₀) (hL : 0 < L)
     (hR_le : R₀ ≤ N ^ (2 / 7 : ℝ) / L ^ (4 / 7 : ℝ))
@@ -1058,10 +1056,8 @@ theorem kloosterman1926_two_sevenths_margin {N R₀ M₁ L : ℝ}
   have := (le_div_iff₀ hL).mp hprod
   linarith
 
-/-- **Unconditional Weil `R₀ ≤ N^(1/3)` (Full Range) & `R₀ ≤ N^(2/5)` (`M₁ < R₀`) Dispersion Margins**:
-under Weil's `√q` Kloosterman bound:
-1. For ALL `M₁ ≤ √N` and `R₀ ≤ N^(1/3) / L^(2/3)`, `M₁ * R₀^(3/2) / N ≤ 1 / L`;
-2. In the `M₁ < R₀` zone, for ALL `R₀ ≤ N^(2/5) / L^(2/5)`, `R₀^(5/2) / N ≤ 1 / L`. -/
+/-- Parameter comparisons for the ratios M₁ * R₀^(3/2) / N and R₀^(5/2) / N
+arising when budgeting a square-root Kloosterman estimate. -/
 theorem weil_one_third_and_two_fifths_margin {N R₀ M₁ L : ℝ}
     (hN : 0 < N) (hR : 0 < R₀) (hL : 0 < L) :
     (R₀ ≤ N ^ (1 / 3 : ℝ) / L ^ (2 / 3 : ℝ) → M₁ ≤ N ^ (1 / 2 : ℝ) →
