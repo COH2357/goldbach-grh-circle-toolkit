@@ -5,18 +5,51 @@ import sys
 from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_pointwise_k5_k6_boost as base
 
-# Sample the K=6 majorant with quartic squared and zero-diagonal Re bases.
-# The origin obstruction and the six adjacent-digit witnesses are derived in
-# research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md.
+# --- point set / engine -----------------------------------------------------
+# Sampling the K=6 majorant (base.sample_4d_body) plus the Markov witnesses is the
+# expensive part of this script, so build_engine() does it instead of import time:
+# importing this module has to stay cheap so that tests and other tools can import
+# it without paying for a full run.
 rho_grh = 0.5001 * math.log(2)
-z0, z1 = base.sample_4d_body(rho_grh)
-# Uniform adjacent base-4 digits give one zero coordinate and one vertex.
-# The omitted tail of the radius product is bounded by pi^2 * 16^-17 / 60.
-radius = 0.5 * math.prod(math.cos(math.pi / 4**j) for j in range(1, 18))
-vertices = radius * np.exp(1j * np.pi * np.array([1, 3, 5]) / 3)
-zeros = np.zeros(3, dtype=complex)
-z0 = np.concatenate([z0, vertices, zeros])
-z1 = np.concatenate([z1, zeros, vertices])
+
+z0 = z1 = G = Gt = None
+F0 = F1 = Fall = Ftil = None
+holdout: list = []
+
+
+def build_engine():
+    """Sample the K=6 majorant and collect the Fourier spectra of base's engine.
+
+    Sets the module-level z0/z1/G/Gt point vectors, the holdout witness list and the
+    F0/F1/Fall/Ftil spectra read by test_c1().
+    """
+    global z0, z1, G, Gt, F0, F1, Fall, Ftil, holdout
+    # Sample the K=6 majorant with quartic squared and zero-diagonal Re bases.
+    # The origin obstruction and the six adjacent-digit witnesses are derived in
+    # research_handoff/reports/grh_subpolynomial_linnik_six_breakthrough.md.
+    z0, z1 = base.sample_4d_body(rho_grh)
+    # Uniform adjacent base-4 digits give one zero coordinate and one vertex.
+    # The omitted tail of the radius product is bounded by pi^2 * 16^-17 / 60.
+    radius = 0.5 * math.prod(math.cos(math.pi / 4**j) for j in range(1, 18))
+    vertices = radius * np.exp(1j * np.pi * np.array([1, 3, 5]) / 3)
+    zeros = np.zeros(3, dtype=complex)
+    z0 = np.concatenate([z0, vertices, zeros])
+    z1 = np.concatenate([z1, zeros, vertices])
+
+    holdout = markov_points([[4, 0, 1, 3], [8, 0, 0, 0], [0, 0, 0, 8], [7, 0, 0, 1]],
+                            [56, 0, 7, 32])
+    holdout += markov_points([[5, 10, 1, 0], [12, 4, 0, 0], [14, 2, 0, 0], [5, 8, 2, 1]],
+                             [32, 27, 2, 0])
+    check_z0, check_z1 = zip(*holdout)
+    z0 = np.concatenate([z0, check_z0])
+    z1 = np.concatenate([z1, check_z1])
+    G = z0 + z1
+    Gt = z0 - z1
+
+    # With the PR #96 base module (build_engine) the spectra are not built at import.
+    if hasattr(base, "build_engine"):
+        base.build_engine()
+    F0, F1, Fall, Ftil = base.F0, base.F1, base.Fall, base.Ftil
 
 
 # These stationary base-4 digit chains test the fitted candidate on points
@@ -42,18 +75,6 @@ def markov_points(counts, stationary):
     x, y = coordinate(2), coordinate(1)
     return [(x, y), (y, x), (x.conjugate(), y.conjugate()), (y.conjugate(), x.conjugate())]
 
-
-holdout = markov_points([[4, 0, 1, 3], [8, 0, 0, 0], [0, 0, 0, 8], [7, 0, 0, 1]],
-                        [56, 0, 7, 32])
-holdout += markov_points([[5, 10, 1, 0], [12, 4, 0, 0], [14, 2, 0, 0], [5, 8, 2, 1]],
-                         [32, 27, 2, 0])
-check_z0, check_z1 = zip(*holdout)
-z0 = np.concatenate([z0, check_z0])
-z1 = np.concatenate([z1, check_z1])
-G = z0 + z1
-Gt = z0 - z1
-
-F0, F1, Fall, Ftil = base.F0, base.F1, base.Fall, base.Ftil
 
 def test_c1(C1_val, label, *, fit_markov=False):
     def squared_basis(name, values, spectrum, positive_spectrum=None):
@@ -101,10 +122,16 @@ def test_c1(C1_val, label, *, fit_markov=False):
             print(f"    active (0 mod 3): {act0}")
             print(f"    active (1 mod 3): {act1}")
 
-if __name__ == "__main__":
+def main(argv=None):
+    """Parse the CLI flags and run both C1 variants of the finite-sample test."""
     parser = argparse.ArgumentParser(description="Test finite-sample K=6 pointwise majorants.")
     parser.add_argument("--fit-markov", action="store_true",
                         help="include the Markov witnesses in the LP fitting set")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    build_engine()
     test_c1(8.008, "Classical Selberg", fit_markov=args.fit_markov)
     test_c1(6.7814, "Lichtman", fit_markov=args.fit_markov)
+
+
+if __name__ == "__main__":
+    main()

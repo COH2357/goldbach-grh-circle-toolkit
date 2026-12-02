@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # MULTI-DEGREE POINTWISE L^2-MAJORANT LP FOR GRH K = 4 (NO algebraic divisibility restriction!!)
 #
@@ -96,64 +95,100 @@ def sample_4d_body(rho=rho):
     P = np.vstack(all_pts)
     return P[:, 0] + 1j * P[:, 1], P[:, 2] + 1j * P[:, 3]
 
-z0, z1 = sample_4d_body(rho)
-print(f"Sampled {len(z0)} boundary + interior points of K_rho^(4D).")
+# --- Fourier engine ---------------------------------------------------------
+# The exact mod-M singular series (M = 3*5*7*17*31 = 55335) is the expensive part
+# of this script, so it is built by build_engine() instead of at import time:
+# importing this module has to stay cheap so that tests and other tools can import
+# it without paying for a full run. The sampled 4D points and the resulting basis
+# table live in build_basis(), which main() calls after the engine is up.
+DEFAULT_M_PRIMES = (3, 5, 7, 17, 31)
+DEFAULT_ORDER = 120
 
-# Exact mod-M singular series (M = 55335)
-M_primes = [3, 5, 7, 17, 31]
-M = 1
-for p in M_primes: M *= p
-ord2 = 120
-pows = [pow(2, nu, M) for nu in range(ord2)]
-mult = np.ones(M, dtype=np.float64) * 2.0
-for p in M_primes:
-    f_nd = p * (p - 2) / ((p - 1) ** 2)
-    f_d = p / (p - 1)
-    mult *= f_nd
-    mult[::p] *= (f_d / f_nd)
-F_mult = np.fft.rfft(mult)
+M = 0
+ord2 = 0
+pows: list = []
+mult = None
+F_mult = F0 = F1 = Fall = Ftil = None
+S_ab: dict = {}
+# Sampled 4D points and the 14 basis majorants; filled by build_basis().
+z0 = z1 = None
+K_b = 0
+basis_info: list = []
+B_vals = None
+M_pts = None
 
-v0 = np.zeros(M); v1 = np.zeros(M)
-for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
-for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
-F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
-Fall = F0 + F1
-Ftil = F0 - F1
 
 def spec_val(arr):
     return float(np.sum(np.fft.irfft(arr, n=M) * mult))
 
-S_ab = {}
-for deg in [2, 3, 4]:
-    for a in range(deg + 1):
-        b = deg - a
-        S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
+
+def build_engine(m_primes=DEFAULT_M_PRIMES, order=DEFAULT_ORDER):
+    """(Re)build the mod-M singular-series engine for the given prime set.
+
+    Returns the resulting grid size M. A small prime set gives a fast engine that
+    is enough for shape/contract checks; the default reproduces the report.
+    """
+    global M, ord2, pows, mult, F_mult, F0, F1, Fall, Ftil, S_ab
+    M_primes = list(m_primes)
+    M = 1
+    for p in M_primes: M *= p
+    ord2 = order
+    pows = [pow(2, nu, M) for nu in range(ord2)]
+    mult = np.ones(M, dtype=np.float64) * 2.0
+    for p in M_primes:
+        f_nd = p * (p - 2) / ((p - 1) ** 2)
+        f_d = p / (p - 1)
+        mult *= f_nd
+        mult[::p] *= (f_d / f_nd)
+    F_mult = np.fft.rfft(mult)
+
+    v0 = np.zeros(M); v1 = np.zeros(M)
+    for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
+    for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
+    F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+    Fall = F0 + F1
+    Ftil = F0 - F1
+
+    S_ab = {}
+    for deg in [2, 3, 4]:
+        for a in range(deg + 1):
+            b = deg - a
+            S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
+    return M
+
+
+def build_basis():
+    """Sample K_rho^(4D) and fill the 14 basis majorants used by the LP."""
+    global z0, z1, K_b, basis_info, B_vals, M_pts
+    z0, z1 = sample_4d_body(rho)
+    basis_info = [
+        ("G",        np.abs(z0+z1)**2,         log2,     spec_val(np.abs(Fall)**2),                      spec_val(np.abs(Fall)**2)),
+        ("Gt",       np.abs(z0-z1)**2,         log2,     spec_val(np.abs(F0)**2 + np.abs(F1)**2),        spec_val(np.abs(Ftil)**2)),
+        ("G0",       np.abs(z0)**2,            0.5*log2, spec_val(np.abs(F0)**2),                        spec_val(np.abs(F0)**2)),
+        ("G1",       np.abs(z1)**2,            0.5*log2, spec_val(np.abs(F1)**2),                        spec_val(np.abs(F1)**2)),
+        ("G^2",      np.abs((z0+z1)**2)**2,    0.0,      spec_val(np.abs(Fall**2)**2),                   spec_val(np.abs(Fall**2)**2)),
+        ("Gt^2",     np.abs((z0-z1)**2)**2,    0.0,      spec_val(np.abs(F0**2+F1**2)**2 + np.abs(2*F0*F1)**2), spec_val(np.abs(Ftil**2)**2)),
+        ("G0^2-G1^2",np.abs(z0**2-z1**2)**2,   0.0,      spec_val(np.abs(F0**2)**2 + np.abs(F1**2)**2),  spec_val(np.abs(F0**2-F1**2)**2)),
+        ("G0^2",     np.abs(z0**2)**2,         0.0,      spec_val(np.abs(F0**2)**2),                     spec_val(np.abs(F0**2)**2)),
+        ("G0*G1",    np.abs(z0*z1)**2,         0.0,      spec_val(np.abs(F0*F1)**2),                     spec_val(np.abs(F0*F1)**2)),
+        ("G1^2",     np.abs(z1**2)**2,         0.0,      spec_val(np.abs(F1**2)**2),                     spec_val(np.abs(F1**2)**2)),
+        ("G^3",      np.abs((z0+z1)**3)**2,    0.0,      spec_val(np.abs(Fall**3)**2),                   spec_val(np.abs(Fall**3)**2)),
+        ("G0^3",     np.abs(z0**3)**2,         0.0,      spec_val(np.abs(F0**3)**2),                     spec_val(np.abs(F0**3)**2)),
+        ("G1^3",     np.abs(z1**3)**2,         0.0,      spec_val(np.abs(F1**3)**2),                     spec_val(np.abs(F1**3)**2)),
+        ("G0^2*G1",  np.abs(z0**2*z1)**2,      0.0,      spec_val(np.abs(F0**2*F1)**2),                  spec_val(np.abs(F0**2*F1)**2)),
+        ("G0*G1^2",  np.abs(z0*z1**2)**2,      0.0,      spec_val(np.abs(F0*F1**2)**2),                  spec_val(np.abs(F0*F1**2)**2)),
+    ]
+
+    K_b = len(basis_info)
+    B_vals = np.column_stack([item[1] for item in basis_info])  # shape (N_pts, K_b)
+
+    M_pts = np.column_stack([sgn * (z0 ** a) * (z1 ** b) for (a, b, sgn) in mon_list])  # shape (N_pts, 12)
 
 # Build the 14 basis majorants |F_k(z0, z1)|^2 and their exact (diag, pos, full) sieve parameters!
 log2 = math.log(2)
 # Deg-1 factors (diag > 0)
 # Deg-2 factors (diag = 0 as N -> inf)
 # Deg-3 factors (diag = 0 as N -> inf)
-basis_info = [
-    ("G",        np.abs(z0+z1)**2,         log2,     spec_val(np.abs(Fall)**2),                      spec_val(np.abs(Fall)**2)),
-    ("Gt",       np.abs(z0-z1)**2,         log2,     spec_val(np.abs(F0)**2 + np.abs(F1)**2),        spec_val(np.abs(Ftil)**2)),
-    ("G0",       np.abs(z0)**2,            0.5*log2, spec_val(np.abs(F0)**2),                        spec_val(np.abs(F0)**2)),
-    ("G1",       np.abs(z1)**2,            0.5*log2, spec_val(np.abs(F1)**2),                        spec_val(np.abs(F1)**2)),
-    ("G^2",      np.abs((z0+z1)**2)**2,    0.0,      spec_val(np.abs(Fall**2)**2),                   spec_val(np.abs(Fall**2)**2)),
-    ("Gt^2",     np.abs((z0-z1)**2)**2,    0.0,      spec_val(np.abs(F0**2+F1**2)**2 + np.abs(2*F0*F1)**2), spec_val(np.abs(Ftil**2)**2)),
-    ("G0^2-G1^2",np.abs(z0**2-z1**2)**2,   0.0,      spec_val(np.abs(F0**2)**2 + np.abs(F1**2)**2),  spec_val(np.abs(F0**2-F1**2)**2)),
-    ("G0^2",     np.abs(z0**2)**2,         0.0,      spec_val(np.abs(F0**2)**2),                     spec_val(np.abs(F0**2)**2)),
-    ("G0*G1",    np.abs(z0*z1)**2,         0.0,      spec_val(np.abs(F0*F1)**2),                     spec_val(np.abs(F0*F1)**2)),
-    ("G1^2",     np.abs(z1**2)**2,         0.0,      spec_val(np.abs(F1**2)**2),                     spec_val(np.abs(F1**2)**2)),
-    ("G^3",      np.abs((z0+z1)**3)**2,    0.0,      spec_val(np.abs(Fall**3)**2),                   spec_val(np.abs(Fall**3)**2)),
-    ("G0^3",     np.abs(z0**3)**2,         0.0,      spec_val(np.abs(F0**3)**2),                     spec_val(np.abs(F0**3)**2)),
-    ("G1^3",     np.abs(z1**3)**2,         0.0,      spec_val(np.abs(F1**3)**2),                     spec_val(np.abs(F1**3)**2)),
-    ("G0^2*G1",  np.abs(z0**2*z1)**2,      0.0,      spec_val(np.abs(F0**2*F1)**2),                  spec_val(np.abs(F0**2*F1)**2)),
-    ("G0*G1^2",  np.abs(z0*z1**2)**2,      0.0,      spec_val(np.abs(F0*F1**2)**2),                  spec_val(np.abs(F0*F1**2)**2)),
-]
-
-K_b = len(basis_info)
-B_vals = np.column_stack([item[1] for item in basis_info])  # shape (N_pts, K_b)
 
 # Polynomial monomials (12 total: 5 deg-4 W >= 0, 4 deg-3 subtracted U >= 0, 3 deg-2 subtracted V >= 0)
 mon_list = [
@@ -161,9 +196,9 @@ mon_list = [
     (3, 0, -1), (2, 1, -1), (1, 2, -1), (0, 3, -1),
     (2, 0, -1), (1, 1, -1), (0, 2, -1),
 ]
-M_pts = np.column_stack([sgn * (z0 ** a) * (z1 ** b) for (a, b, sgn) in mon_list])  # shape (N_pts, 12)
 
 def solve_multideg_k4(res_mod3, C1):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = [diag + (C1 / 2.0) * pos - full for (_, _, diag, pos, full) in basis_info]
 
@@ -255,10 +290,19 @@ def solve_multideg_k4(res_mod3, C1):
     active = [(basis_info[k][0], round(M_costs[k] * x[12 + k], 3)) for k in range(K_b) if M_costs[k] * x[12 + k] > 0.005]
     return true_ratio, max_rel, active, x[:12]
 
-print("\n=== MULTI-DEGREE POINTWISE L^2-MAJORANT LP FOR GRH K = 4 ===")
-for C1 in [6.7814, 6.40, 6.00, 5.80, 5.50]:
-    r0, rel0, act0, p0 = solve_multideg_k4(0, C1)
-    r1, rel1, act1, p1 = solve_multideg_k4(1, C1)
-    print(f"  C1={C1:6.4f}: GRH K=4 -> N===0: {r0:.4f} (rel={rel0:.4f}), N===1,2: {r1:.4f} (rel={rel1:.4f}) {'>>> WIN!!' if min(r0,r1)>1.0 else ''}")
-    print(f"     active(N===0): {act0}")
-    print(f"     active(N===1): {act1}")
+def main():
+    """Run the multi-degree K=4 sweep at the default engine size."""
+    build_engine()
+    build_basis()
+    print(f"Sampled {len(z0)} boundary + interior points of K_rho^(4D).")
+    print("\n=== MULTI-DEGREE POINTWISE L^2-MAJORANT LP FOR GRH K = 4 ===")
+    for C1 in [6.7814, 6.40, 6.00, 5.80, 5.50]:
+        r0, rel0, act0, p0 = solve_multideg_k4(0, C1)
+        r1, rel1, act1, p1 = solve_multideg_k4(1, C1)
+        print(f"  C1={C1:6.4f}: GRH K=4 -> N===0: {r0:.4f} (rel={rel0:.4f}), N===1,2: {r1:.4f} (rel={rel1:.4f}) {'>>> WIN!!' if min(r0,r1)>1.0 else ''}")
+        print(f"     active(N===0): {act0}")
+        print(f"     active(N===1): {act1}")
+
+
+if __name__ == "__main__":
+    main()

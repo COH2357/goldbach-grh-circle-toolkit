@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # 1. Enhanced 4D LP for GRH K=6 arbitrary eps > 0:
 #    Include B0 = G^2, B1 = G_tilde^2, B2 = G*G_tilde, B3 = G_0^2, B4 = G_0*G_1, B5 = G_1^2
@@ -67,33 +66,65 @@ def sample_4d_boundary(rho):
     ])
     return pts_all[:, 0] + 1j * pts_all[:, 1], pts_all[:, 2] + 1j * pts_all[:, 3]
 
-# Exact mod-M singular series (M = 55335 for speed; check 608685 too!)
-M_primes = [3, 5, 7, 17, 31]
-M = 1
-for p in M_primes: M *= p
-ord2 = 120
-pows = [pow(2, nu, M) for nu in range(ord2)]
-mult = np.ones(M, dtype=np.float64) * 2.0
-for p in M_primes:
-    f_nd = p * (p - 2) / ((p - 1) ** 2)
-    f_d = p / (p - 1)
-    mult *= f_nd
-    mult[::p] *= (f_d / f_nd)
-F_mult = np.fft.rfft(mult)
+# --- Fourier engine ---------------------------------------------------------
+# The exact mod-M singular series (M = 3*5*7*17*31 = 55335 by default; the 608685
+# variant is a different prime set) is the expensive part of this script, so it is
+# built by build_engine() instead of at import time: importing this module has to
+# stay cheap so that tests and other tools can import it without a full run.
+DEFAULT_M_PRIMES = (3, 5, 7, 17, 31)
+DEFAULT_ORDER = 120
 
-v0 = np.zeros(M); v1 = np.zeros(M)
-for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
-for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
-F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+M = 0
+ord2 = 0
+pows: list = []
+mult = None
+F_mult = F0 = F1 = None
+S_ab: dict = {}
+pos_G2 = full_G2 = 0.0
+pos_Gt2 = full_Gt2 = 0.0
+pos_GGt = full_GGt = 0.0
+pos_G02 = full_G02 = 0.0
+pos_G12 = full_G12 = 0.0
 
-S_ab = {}
-for deg in [4, 5, 6]:
-    for a in range(deg + 1):
-        b = deg - a
-        S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
 
 def spec_val(arr):
     return float(np.sum(np.fft.irfft(arr, n=M) * mult))
+
+
+def build_engine(m_primes=DEFAULT_M_PRIMES, order=DEFAULT_ORDER):
+    """(Re)build the mod-M singular-series engine for the given prime set.
+
+    Returns the resulting grid size M. A small prime set gives a fast engine that
+    is enough for shape/contract checks; the default reproduces the report.
+    """
+    global M, ord2, pows, mult, F_mult, F0, F1, S_ab
+    global pos_G2, full_G2, pos_Gt2, full_Gt2, pos_GGt, full_GGt
+    global pos_G02, full_G02, pos_G12, full_G12
+    M_primes = list(m_primes)
+    M = 1
+    for p in M_primes: M *= p
+    ord2 = order
+    pows = [pow(2, nu, M) for nu in range(ord2)]
+    mult = np.ones(M, dtype=np.float64) * 2.0
+    for p in M_primes:
+        f_nd = p * (p - 2) / ((p - 1) ** 2)
+        f_d = p / (p - 1)
+        mult *= f_nd
+        mult[::p] *= (f_d / f_nd)
+    F_mult = np.fft.rfft(mult)
+
+    v0 = np.zeros(M); v1 = np.zeros(M)
+    for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
+    for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
+    F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+
+    S_ab = {}
+    for deg in [4, 5, 6]:
+        for a in range(deg + 1):
+            b = deg - a
+            S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
+    compute_costs_constants()
+    return M
 
 # 7 degree-4 basis factors:
 # 0: G^4              = (z0+z1)^4
@@ -103,11 +134,15 @@ def spec_val(arr):
 # 4: G*G_tilde^3      = (z0+z1)*(z0-z1)^3  [Cauchy-Schwarz: sqrt(M(G_tilde^2) * M(G*G_tilde))]
 # 5: G_0^4            = z0^4
 # 6: G_1^4            = z1^4
-pos_G2, full_G2 = spec_val(np.abs((F0+F1)**2)**2), spec_val(np.abs((F0+F1)**2)**2)
-pos_Gt2, full_Gt2 = spec_val(np.abs(F0**2+F1**2)**2 + np.abs(2*F0*F1)**2), spec_val(np.abs((F0-F1)**2)**2)
-pos_GGt, full_GGt = spec_val(np.abs(F0**2)**2 + np.abs(F1**2)**2), spec_val(np.abs(F0**2-F1**2)**2)
-pos_G02, full_G02 = spec_val(np.abs(F0**2)**2), spec_val(np.abs(F0**2)**2)
-pos_G12, full_G12 = spec_val(np.abs(F1**2)**2), spec_val(np.abs(F1**2)**2)
+def compute_costs_constants():
+    """Fill the five (pos, full) sieve constants read by get_M_costs()."""
+    global pos_G2, full_G2, pos_Gt2, full_Gt2, pos_GGt, full_GGt
+    global pos_G02, full_G02, pos_G12, full_G12
+    pos_G2, full_G2 = spec_val(np.abs((F0+F1)**2)**2), spec_val(np.abs((F0+F1)**2)**2)
+    pos_Gt2, full_Gt2 = spec_val(np.abs(F0**2+F1**2)**2 + np.abs(2*F0*F1)**2), spec_val(np.abs((F0-F1)**2)**2)
+    pos_GGt, full_GGt = spec_val(np.abs(F0**2)**2 + np.abs(F1**2)**2), spec_val(np.abs(F0**2-F1**2)**2)
+    pos_G02, full_G02 = spec_val(np.abs(F0**2)**2), spec_val(np.abs(F0**2)**2)
+    pos_G12, full_G12 = spec_val(np.abs(F1**2)**2), spec_val(np.abs(F1**2)**2)
 
 B_sq_coeffs = [
     [1, 4, 6, 4, 1],     # 0: (z0+z1)^4
@@ -130,6 +165,7 @@ def get_M_costs(C1_val):
     return [m0, m1, m2, m3, m4, m5, m6]
 
 def solve_k6_enhanced(z0, z1, res_mod3, C1_val, label, print_poly=False):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = get_M_costs(C1_val)
     K_b = len(B_sq_coeffs)
@@ -246,18 +282,25 @@ def solve_k6_enhanced(z0, z1, res_mod3, C1_val, label, print_poly=False):
                 print(f"     B[{k}] Q={np.round(x[6*k:6*k+6], 4)} (H={true_H[k]:.5f}, cost={M_costs[k]:.4f})")
     return ratio
 
-print("=== 1. ENHANCED GRH K=6 ARBITRARY eps > 0 (rho = 0.5001 * log 2) ===")
-z0_grh, z1_grh = sample_4d_boundary(0.5001 * math.log(2))
-for C1_val, lbl in [(6.7814, "Lichtman C1=6.7814"), (8.0, "Selberg C1=8.0")]:
-    for r3 in [0, 1]:
-        solve_k6_enhanced(z0_grh, z1_grh, r3, C1_val, lbl, print_poly=(C1_val == 6.7814))
+def main():
+    """Run both enhanced-K6 checks at the default engine size and print the report."""
+    build_engine()
+    print("=== 1. ENHANCED GRH K=6 ARBITRARY eps > 0 (rho = 0.5001 * log 2) ===")
+    z0_grh, z1_grh = sample_4d_boundary(0.5001 * math.log(2))
+    for C1_val, lbl in [(6.7814, "Lichtman C1=6.7814"), (8.0, "Selberg C1=8.0")]:
+        for r3 in [0, 1]:
+            solve_k6_enhanced(z0_grh, z1_grh, r3, C1_val, lbl, print_poly=(C1_val == 6.7814))
 
-# 2. Check UNCONDITIONAL Short-Interval Fejer-Gallagher (Huxley 12/5 zero-density):
-#    eta * (6/5 - (11/6)*(1 - c(lam))) > 17/30
-#    => required c(lam) = 1 - (6/11)*(6/5 - 17/(30*eta)) + 0.001
-print("\n=== 2. UNCONDITIONAL SUBPOWER (Huxley 12/5 Short-Interval Bridge): c_req(eta) & K_min(eta) ===")
-# Compare against old unconditional boundary (MPR 7/12 => eta * c(lam) > 7/12 => c_req_old = (7/12)/eta)
-for eta in [0.85, 0.75, 0.65, 0.55, 0.50, 0.48]:
-    c_new = 1.0 - (6.0 / 11.0) * (1.2 - 17.0 / (30.0 * eta))
-    c_old = (7.0 / 12.0) / eta
-    print(f"  eta={eta:.2f}: c_req_NEW(Huxley-FG) = {c_new:.4f} vs c_req_OLD(MPR) = {c_old:.4f} {'(OLD IMPOSSIBLE!)' if c_old >= 1.0 else ''}")
+    # 2. Check UNCONDITIONAL Short-Interval Fejer-Gallagher (Huxley 12/5 zero-density):
+    #    eta * (6/5 - (11/6)*(1 - c(lam))) > 17/30
+    #    => required c(lam) = 1 - (6/11)*(6/5 - 17/(30*eta)) + 0.001
+    print("\n=== 2. UNCONDITIONAL SUBPOWER (Huxley 12/5 Short-Interval Bridge): c_req(eta) & K_min(eta) ===")
+    # Compare against old unconditional boundary (MPR 7/12 => eta * c(lam) > 7/12 => c_req_old = (7/12)/eta)
+    for eta in [0.85, 0.75, 0.65, 0.55, 0.50, 0.48]:
+        c_new = 1.0 - (6.0 / 11.0) * (1.2 - 17.0 / (30.0 * eta))
+        c_old = (7.0 / 12.0) / eta
+        print(f"  eta={eta:.2f}: c_req_NEW(Huxley-FG) = {c_new:.4f} vs c_req_OLD(MPR) = {c_old:.4f} {'(OLD IMPOSSIBLE!)' if c_old >= 1.0 else ''}")
+
+
+if __name__ == "__main__":
+    main()

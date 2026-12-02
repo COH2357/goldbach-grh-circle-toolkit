@@ -277,6 +277,77 @@ def find_exe(name: str, explicit: Path | None, elan_home: Path | None) -> str:
     return name
 
 
+def discover_ordered_modules(lean_root: Path) -> list[tuple[str, Path]]:
+    """Discover all pure-Mathlib toolkit modules under ``lean/GoldbachCircleToolkit``
+    in topological import order, followed by ``Examples``.
+
+    Single-source-of-truth discovery prevents ``verify.py`` build and axiom-audit
+    lists from drifting when new toolkit modules are added.
+    """
+    kit_dir = lean_root / "GoldbachCircleToolkit"
+    if not kit_dir.is_dir():
+        raise FileNotFoundError(f"Toolkit directory not found: {kit_dir}")
+
+    files = {p.stem: p for p in sorted(kit_dir.glob("*.lean")) if p.is_file()}
+    if not files:
+        raise RuntimeError(f"No .lean modules found under {kit_dir}")
+
+    import_re = re.compile(r"^\s*import\s+GoldbachCircleToolkit\.([A-Za-z0-9_']+)\b")
+    deps: dict[str, set[str]] = {name: set() for name in files}
+    dependents: dict[str, set[str]] = {name: set() for name in files}
+
+    for name, src in files.items():
+        in_block = 0
+        for raw_line in src.read_text(encoding="utf-8").splitlines():
+            line = raw_line
+            if in_block > 0:
+                in_block += line.count("/-") - line.count("-/")
+                if in_block < 0:
+                    in_block = 0
+                continue
+            stripped = line.lstrip()
+            if stripped.startswith("/-"):
+                in_block += line.count("/-") - line.count("-/")
+                if in_block < 0:
+                    in_block = 0
+                continue
+            if not stripped or stripped.startswith("--"):
+                continue
+            m = import_re.match(line)
+            if m:
+                dep = m.group(1)
+                if dep in files and dep != name and dep not in deps[name]:
+                    deps[name].add(dep)
+                    dependents[dep].add(name)
+            elif not stripped.startswith("import "):
+                break
+
+    # Deterministic Kahn topological sort (alphabetical tie-break).
+    in_degree = {name: len(d) for name, d in deps.items()}
+    ready = sorted(name for name, deg in in_degree.items() if deg == 0)
+    ordered: list[str] = []
+    while ready:
+        cur = ready.pop(0)
+        ordered.append(cur)
+        for nxt in sorted(dependents[cur]):
+            in_degree[nxt] -= 1
+            if in_degree[nxt] == 0:
+                ready.append(nxt)
+        ready.sort()
+
+    if len(ordered) != len(files):
+        cycle_nodes = sorted(set(files) - set(ordered))
+        raise RuntimeError(f"Cyclic GoldbachCircleToolkit imports detected: {cycle_nodes}")
+
+    mods: list[tuple[str, Path]] = [
+        (f"GoldbachCircleToolkit.{name}", files[name]) for name in ordered
+    ]
+    examples_path = lean_root / "Examples.lean"
+    if examples_path.is_file():
+        mods.append(("Examples", examples_path))
+    return mods
+
+
 def main() -> int:
     here = Path(__file__).resolve().parent
     default_project = here.parent.parent / "lean"
@@ -293,30 +364,7 @@ def main() -> int:
         return 2
 
     lean_root = here / "lean"
-    mods = [
-        ("GoldbachCircleToolkit.FareySobolevKit", lean_root / "GoldbachCircleToolkit" / "FareySobolevKit.lean"),
-        ("GoldbachCircleToolkit.GreedyHittingSet", lean_root / "GoldbachCircleToolkit" / "GreedyHittingSet.lean"),
-        ("GoldbachCircleToolkit.AnalyticTricksKit", lean_root / "GoldbachCircleToolkit" / "AnalyticTricksKit.lean"),
-        ("GoldbachCircleToolkit.VinogradovReciprocalKit", lean_root / "GoldbachCircleToolkit" / "VinogradovReciprocalKit.lean"),
-        ("GoldbachCircleToolkit.FejerSamplingKit", lean_root / "GoldbachCircleToolkit" / "FejerSamplingKit.lean"),
-        ("GoldbachCircleToolkit.PlancherelMellinPrimeKit", lean_root / "GoldbachCircleToolkit" / "PlancherelMellinPrimeKit.lean"),
-        ("GoldbachCircleToolkit.ArithProgCircleKit", lean_root / "GoldbachCircleToolkit" / "ArithProgCircleKit.lean"),
-        ("GoldbachCircleToolkit.PolynomialMomentBarrierKit", lean_root / "GoldbachCircleToolkit" / "PolynomialMomentBarrierKit.lean"),
-        ("GoldbachCircleToolkit.FiberGaussCircleKit", lean_root / "GoldbachCircleToolkit" / "FiberGaussCircleKit.lean"),
-        ("GoldbachCircleToolkit.PrescribedResiduePacketsAC", lean_root / "GoldbachCircleToolkit" / "PrescribedResiduePacketsAC.lean"),
-        ("GoldbachCircleToolkit.LinnikZeroDiagMajorantKit", lean_root / "GoldbachCircleToolkit" / "LinnikZeroDiagMajorantKit.lean"),
-        ("GoldbachCircleToolkit.QuadraticStructuralDecompKit", lean_root / "GoldbachCircleToolkit" / "QuadraticStructuralDecompKit.lean"),
-        ("GoldbachCircleToolkit.CongruenceVarianceCircleKit", lean_root / "GoldbachCircleToolkit" / "CongruenceVarianceCircleKit.lean"),
-        ("GoldbachCircleToolkit.PolynomialEnergyKit", lean_root / "GoldbachCircleToolkit" / "PolynomialEnergyKit.lean"),
-        ("GoldbachCircleToolkit.WeylDifferencingHuaKit", lean_root / "GoldbachCircleToolkit" / "WeylDifferencingHuaKit.lean"),
-        ("GoldbachCircleToolkit.KloostermanDispersionKit", lean_root / "GoldbachCircleToolkit" / "KloostermanDispersionKit.lean"),
-        ("GoldbachCircleToolkit.SelbergSieveWheelKit", lean_root / "GoldbachCircleToolkit" / "SelbergSieveWheelKit.lean"),
-        ("GoldbachCircleToolkit.ExplicitChebyshevMertensKit", lean_root / "GoldbachCircleToolkit" / "ExplicitChebyshevMertensKit.lean"),
-        ("GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit", lean_root / "GoldbachCircleToolkit" / "OscillatoryIntegralSmoothingKit.lean"),
-        ("GoldbachCircleToolkit.WeilDispersionKit", lean_root / "GoldbachCircleToolkit" / "WeilDispersionKit.lean"),
-        ("GoldbachCircleToolkit.WindowCorrectionKit", lean_root / "GoldbachCircleToolkit" / "WindowCorrectionKit.lean"),
-        ("Examples", lean_root / "Examples.lean"),
-    ]
+    mods = discover_ordered_modules(lean_root)
     for _, src in mods:
         raw = src.read_bytes()
         if b"\r" in raw:
@@ -364,31 +412,11 @@ def main() -> int:
                 return res.returncode
 
         audit_src = build_dir / "_AxiomAudit.lean"
-        audit_lines = [
-            "import GoldbachCircleToolkit.FareySobolevKit",
-            "import GoldbachCircleToolkit.GreedyHittingSet",
-            "import GoldbachCircleToolkit.AnalyticTricksKit",
-            "import GoldbachCircleToolkit.VinogradovReciprocalKit",
-            "import GoldbachCircleToolkit.FejerSamplingKit",
-            "import GoldbachCircleToolkit.PlancherelMellinPrimeKit",
-            "import GoldbachCircleToolkit.ArithProgCircleKit",
-            "import GoldbachCircleToolkit.PolynomialMomentBarrierKit",
-            "import GoldbachCircleToolkit.FiberGaussCircleKit",
-            "import GoldbachCircleToolkit.PrescribedResiduePacketsAC",
-            "import GoldbachCircleToolkit.LinnikZeroDiagMajorantKit",
-            "import GoldbachCircleToolkit.QuadraticStructuralDecompKit",
-            "import GoldbachCircleToolkit.CongruenceVarianceCircleKit",
-            "import GoldbachCircleToolkit.PolynomialEnergyKit",
-            "import GoldbachCircleToolkit.WeylDifferencingHuaKit",
-            "import GoldbachCircleToolkit.KloostermanDispersionKit",
-            "import GoldbachCircleToolkit.SelbergSieveWheelKit",
-            "import GoldbachCircleToolkit.ExplicitChebyshevMertensKit",
-            "import GoldbachCircleToolkit.OscillatoryIntegralSmoothingKit",
-            "import GoldbachCircleToolkit.WeilDispersionKit",
-            "import GoldbachCircleToolkit.WindowCorrectionKit",
-            "import Examples",
-            "",
-        ] + [f"#print axioms {d}" for d in AUDIT_DECLS]
+        audit_lines = (
+            [f"import {mod_name}" for mod_name, _ in mods]
+            + [""]
+            + [f"#print axioms {d}" for d in AUDIT_DECLS]
+        )
         audit_src.write_bytes(("\n".join(audit_lines) + "\n").encode("utf-8"))
 
         print(f"[audit] Checking axioms on {len(AUDIT_DECLS)} public declarations ...")

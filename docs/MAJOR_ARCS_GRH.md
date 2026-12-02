@@ -70,6 +70,24 @@ Desk statements integrate over [0, 1] against the indicator of {t | ∃ q a, 1 �
 - With Q = (log₂(n+2))², the condition 2Q² < n holds for every large n.
 - The arc-measure bound vol([0,1] ∩ arcs n) ≤ 4Q²/n is already on desk main as `Conjectures.Goldbach.BulkCountEquivalence.arcs_volume`.
 
+## Several shifts and the singular series (`MajorArcSingular`)
+
+File: `lean/TwistedPrimeSumGRH/MajorArcSingular.lean` (about 39 KB, on top of `MajorArcDesk`).
+
+| Theorem | Statement |
+|---|---|
+| `major_arc_shifts`, `major_arc_shifts_prime`, `major_arc_shifts_prime_desk` | Against Φ(α) = Σ_{s∈S} w_s e(−(m−s)α), for example G(α)^k e(−Nα) with G a lacunary sum, the arc integral is Σ_s w_s ρ(m−s)·Σ_{q≤Q} (μ/φ)²c_q(m−s), up to (Σ‖w_s‖)·E + Σ_s ‖w_s‖·T(m−s). Here E and T are the errors of the binary theorems. |
+| `cq_eq_rr` | c_q(m) = Σ_{d∣q} μ(d)(q/d)[q/d ∣ m], so the Ramanujan sum is real |
+| `singular_sum_eq`, `gS_prime`, `isMultiplicative_gS` | Σ_{q≤Q} (μ(q)/φ(q))²c_q(m) = Σ_{q≤Q} g_m(q) with g_m multiplicative, g_m(p) = 1/(p−1) if p ∣ m and −1/(p−1)² otherwise |
+| `euler_lower` | for even m, Π_{p≤Q}(1 + g_m(p)) ≥ 1 |
+| `singular_series_lower` | for even m and Q ≥ 2: Re Σ_{q≤Q} (μ(q)/φ(q))²c_q(m) ≥ 1 − 21·3^{ω_Q(m)}/√Q, where ω_Q(m) = #{p ≤ Q : p ∣ m} |
+| `major_arc_lower_prime` | for even m: Re Σ_arcs ∫ S₁S₂ e(−mα) ≥ ρ(m)(1 − 21·3^{ω_Q(m)}/√Q) − errors |
+| `major_arc_shifts_lower_prime`, `_desk` | the same for several shifts with nonnegative weights w_s and m − s even |
+
+The lower bound comes from the Euler product over the primes up to Q: the factor at p = 2 is 2, and Π_{p odd}(1 − 1/(p−1)²) ≥ 1/2 by telescoping. The tail q > Q is handled by Rankin's trick with exponent 1/2. Π_{p∤m}(1 + √p/(p−1)²) ≤ e³ < 21, and each p ∣ m contributes a factor at most 3.
+
+For a lower bound you need √Q > 21·3^{ω_Q(m)}. That holds, for example, when m has at most k prime factors up to Q and Q > 441·9^k.
+
 ## Limitations
 
 - The ∫₀¹ 1_𝔐 form needs 2Q² < M, the condition for disjoint arcs.

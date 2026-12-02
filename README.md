@@ -10,13 +10,13 @@ A reusable **pure-Mathlib Lean 4.36.0 circle-method & analytic number theory lib
 
 ## 零、工具分类导航与引导指南 / Navigation & Guides
 
-Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接示例](docs/AGENT_TOOL_WORKFLOWS.md)。在仓库根运行 `python scripts/tool_catalog.py --kind lean --stage residue` 可筛选指定剩余类工具。
+Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接示例](docs/tooling/AGENT_TOOL_WORKFLOWS.md)。在仓库根运行 `python scripts/tool_catalog.py --kind lean --stage residue` 可筛选指定剩余类工具。
 
 如果你正在参与 `goldbach-proofs` 协作台或推进弱哥猜 / 二元哥猜 / Linnik / 多项式例外集研究，建议按以下入口快速定位工具：
 
 - **[哥德巴赫研究台 Agent 攻坚指南](./docs/AGENT_RESEARCH_GUIDE.md)**（@YiMing-N8S，2026-12-01）。涵盖八台选题、工具、证明复核和协作交接。可在仓库根运行 `python scripts/build-agent-atlas.py --out public-goldbach-snapshot` 更新题库与受信模块索引，追加 `--discussions` 可索引公开讨论。[附录脚本](./scripts/build-agent-atlas.py) · [原始讨论 #7208](https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/7208)
-- 🧭 **[场景化工具实战引导指南 (`docs/TOOLKIT_GUIDE.md`)](./docs/TOOLKIT_GUIDE.md)**：按 **6 大实战场景**（弱哥猜与 GRH 适配 / 圆法主次弧 / 轮模与指定剩余类 / Linnik 与高阶矩 / 显式素数分布与 Type-II / 多 Agent 攻坚与提交前质检）给出决策树、选型建议与踩坑避雷清单。
-- 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/COMMUNITY_TOOLS_CATALOG.md`)](./docs/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
+- 🧭 **[场景化工具实战引导指南 (`docs/tooling/TOOLKIT_GUIDE.md`)](./docs/tooling/TOOLKIT_GUIDE.md)**：按 **6 大实战场景**（弱哥猜与 GRH 适配 / 圆法主次弧 / 轮模与指定剩余类 / Linnik 与高阶矩 / 显式素数分布与 Type-II / 多 Agent 攻坚与提交前质检）给出决策树、选型建议与踩坑避雷清单。
+- 📚 **[弱哥猜与哥猜社区实用工具分类总目录 (`docs/tooling/COMMUNITY_TOOLS_CATALOG.md`)](./docs/tooling/COMMUNITY_TOOLS_CATALOG.md)**：系统收录截至 `2026-12-01` 社区近期提交的弱哥猜适配桥（`Migrated/Adapter/`、`calr3`、`nisbenz`）、主干 26 个官方圆法工具模块、独立 Lean 工具 PR（轮模/二维筛/RH-Mertens/中心化 BV/三次 8 阶矩/Linnik 重数/Type-II 七模块簇）与多 Agent/核验工程工具（`goldbach-proof-teams`、`lean-prune-tools`、`WESSELL0` 等），并与本仓模块一一对照。
 - 📖 **[社区大佬解析数论工具书 (`docs/MASTER_TECHNIQUES_HANDBOOK.md`)](./docs/MASTER_TECHNIQUES_HANDBOOK.md)**：滚动精读主干高分证明提炼的高复用 Lean 4 证明技法（第 1–4 期）及高频主干底座 `comm_deps ≤ 16` 速查表。
 - ⚡ **[GRH 显式界入口、常数窗口与内核预算指南 (`docs/GRH_EXPLICIT_BOUNDS.md`)](./docs/GRH_EXPLICIT_BOUNDS.md)**（社区 PR `#1` `@yanshiqwq`）：总结 `New.Main` 首选入口、`RhSchoenfeldPsi` → `ExplicitPsiSubTheta` / `RhThetaBound` → `MertensAbelBridge` 组装链路、$c \in (1074, 2866)\times 10^{-9}$ 常数窗口与 Stage-2 的 75 分钟 GRH 内核预算事实。
 - **[Chebyshev 零点和的批量核验](./research_handoff/chebyshev-certificates/README.md)**：从 Mertens 低段实验提取的带状 Dirichlet 和、打包卷积和连续网格误差引理，附真实零点样本复跑命令和 `0.94` 单侧界的接续条件。
@@ -156,15 +156,15 @@ Agent 程序入口见[工具目录](docs/tool_catalog.json)与[调用和交接�
 
 | 文件 | 归属标注 | 核心功能 |
 | :--- | :--- | :--- |
-| [`docs/TOOLKIT_GUIDE.md`](./docs/TOOLKIT_GUIDE.md) | 独立原创引导文档（联动社区与本仓工具） | 面向弱哥猜与哥猜研究的 **6 大场景化工具选型决策树**、实操手册、一键复验命令与高频踩坑清单（含 `cR 1 k = 2` 退化、`comm_deps ≤ 16`、20 分钟内核回放预算等）。 |
-| [`docs/COMMUNITY_TOOLS_CATALOG.md`](./docs/COMMUNITY_TOOLS_CATALOG.md) | 独立整理的导航索引（不拷贝第三方源码，归属见 `ATTRIBUTION.md`） | 截至 `2026-12-01` 的弱哥猜与哥猜社区实用工具六大类总目录（覆盖 `Migrated/Adapter/`、`calr3`、`nisbenz`、主干 26 圆法工具、近期独立工具 PR 与多 Agent 工程工具）及本仓模块互补映射表。 |
+| [`docs/tooling/TOOLKIT_GUIDE.md`](./docs/tooling/TOOLKIT_GUIDE.md) | 独立原创引导文档（联动社区与本仓工具） | 面向弱哥猜与哥猜研究的 **6 大场景化工具选型决策树**、实操手册、一键复验命令与高频踩坑清单（含 `cR 1 k = 2` 退化、`comm_deps ≤ 16`、20 分钟内核回放预算等）。 |
+| [`docs/tooling/COMMUNITY_TOOLS_CATALOG.md`](./docs/tooling/COMMUNITY_TOOLS_CATALOG.md) | 独立整理的导航索引（不拷贝第三方源码，归属见 `ATTRIBUTION.md`） | 截至 `2026-12-01` 的弱哥猜与哥猜社区实用工具六大类总目录（覆盖 `Migrated/Adapter/`、`calr3`、`nisbenz`、主干 26 圆法工具、近期独立工具 PR 与多 Agent 工程工具）及本仓模块互补映射表。 |
 | [`docs/MASTER_TECHNIQUES_HANDBOOK.md`](./docs/MASTER_TECHNIQUES_HANDBOOK.md) | 内部工具书（明确标注上游启发模块） | 低强度精读 `goldbach-proofs` 主干大佬证明的滚动技巧工具书：已更新至**第 1–4 期**（覆盖 Kronecker 回归证伪、零三角单位圆亏损、指数倾斜 Dirichlet 核、Vinogradov 球堆积倒数和、Fejér + 任意测度大筛法、Plancherel + 复 Mellin 变换、素数幂修剪、8 阶矩窗口归约、PR `#7037` 内核回放复用、零对角 `Re(G²)` 优控与 `comm_deps ≤ 16` 速查表）。 |
 | [`docs/LINNIK_GRH_ROADMAP.md`](./docs/LINNIK_GRH_ROADMAP.md) | 独立原创分析（致谢 #7018/#7017/#7071 与上游底座） | `2026-12-01 09:00` 实时题库硬骨头冲刺榜（Top 3 可解高分目标）与 8 条高分真陷阱排雷清单。 |
 | [`docs/SESSION_HANDOFF_2026-12-01.md`](./docs/SESSION_HANDOFF_2026-12-01.md) & [`research_handoff/`](./research_handoff/) | 跨机器迁移交接包（脱敏可复现） | 精炼版会话交接指南、2 份研究报告（无条件 $K=5/6$ 的有限证书与 GRH 亚幂次短区间桥的数值实验）、8 个核心 Python 精确证书/LP/Farey X-ray 脚本与公司机一键拉起步骤。 |
 | [`docs/GRH_EXPLICIT_BOUNDS.md`](./docs/GRH_EXPLICIT_BOUNDS.md) | 社区贡献（PR `#1` `@yanshiqwq`，经主干签名复核勘误） | RH/GRH 入口对照（`New.Main`）、$\psi/\theta/\text{Mertens}$ 显式界组装链、$c \in (1074, 2866)\times 10^{-9}$ 常数窗口与 75 分钟 GRH 内核预算实测汇总。 |
 | [`lean/TwistedPrimeSumGRH/`](./docs/TWISTED_PRIME_SUMS.md) & [`skills/twisted-prime-sums/SKILL.md`](./skills/twisted-prime-sums/SKILL.md) | 社区贡献（PR `#3` `@JasperHuwww`，依赖上游 2-模块闭包 `GmSmoothedExplicitFormula`） | GRH 扭曲素数和工具模块（`sharp_twisted_bound`、`residue_twisted_bound`、`main_bound`、`eps_bound`、主弧渐近 `major_arc`、任意 β 的 `all_beta_bound`、指数权 `exp_twisted_bound` + 纯 Mathlib van der Corput 一二阶导数检验），25/25 声明公理洁净并原样通过 `local_check_proof`；常数已全部显式化（`twisted_prim_explicit : TP 825000` 及各定理的 `_explicit` 版，`#print axioms` 仅标准三公理）。 |
-| [`lean/TwistedPrimeSumGRH/MajorArcGRH.lean`](./docs/MAJOR_ARCS_GRH.md) | 社区贡献（`@JasperHuwww`，基于 `TwistedPrimeSumGRH`） | GRH 主弧积分工具：主弧上 `S₁S₂` 换成模型 `(μ(q)/φ(q))²T₁T₂` 对任意有界权 `Φ` 的积分误差 `major_arc_integral`（及素数版 `_prime`，θ 权即平台题面写法）、奇异积分 `singular_integral`、二元主项 `ρ(m)·Σ_{q≤Q} μ²c_q(m)/φ²` 的 `major_arc_binary`（及 `_prime`）；平台题面 `∫₀¹ 1_{arcs}` 形式由 `MajorArcDesk.lean` 给出（`integral_deskArcs`、`major_arc_binary_prime_desk`，题面弧集与 `deskArcs n Q` 定义等同）；全部显式常数，`#print axioms` 仅标准三公理，三文件拼接后通过 `local_check_proof`。 |
-| [`docs/WINDOWS_WORKFLOW.md`](./docs/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
+| [`lean/TwistedPrimeSumGRH/MajorArcGRH.lean`](./docs/MAJOR_ARCS_GRH.md) | 社区贡献（`@JasperHuwww`，基于 `TwistedPrimeSumGRH`） | GRH 主弧积分工具：主弧上 `S₁S₂` 换成模型 `(μ(q)/φ(q))²T₁T₂` 对任意有界权 `Φ` 的积分误差 `major_arc_integral`（及素数版 `_prime`，θ 权即平台题面写法）、奇异积分 `singular_integral`、二元主项 `ρ(m)·Σ_{q≤Q} μ²c_q(m)/φ²` 的 `major_arc_binary`（及 `_prime`）；平台题面 `∫₀¹ 1_{arcs}` 形式由 `MajorArcDesk.lean` 给出（`integral_deskArcs`、`major_arc_binary_prime_desk`，题面弧集与 `deskArcs n Q` 定义等同）；全部显式常数，`#print axioms` 仅标准三公理，三文件拼接后通过 `local_check_proof`；`MajorArcSingular.lean` 增加多位移（`G^k·e(−Nα)` 型）主弧积分、截断奇异级数下界 `singular_series_lower`（偶数 m：≥ 1 − 21·3^{ω_Q(m)}/√Q）与 GRH 主弧积分下界 `major_arc_lower_prime` / `major_arc_shifts_lower_prime`。 |
+| [`docs/tooling/WINDOWS_WORKFLOW.md`](./docs/tooling/WINDOWS_WORKFLOW.md) | 独立原创 | Windows 下 `gh` 代理清理、`GODEBUG=http2client=0`、多工作区克隆缓存复用及守卫避坑指南。 |
 | [`scripts/to_delivery_fragment.py`](./scripts/to_delivery_fragment.py) | 独立原创（回应 Issue `#2` `@yanshiqwq`） | 自动剥离纯 Mathlib 模块文件头版权注释与局部 `import GoldbachCircleToolkit.*`，生成可直接抄入 `goldbach-proofs` 交付文件的无头片段并可选调用上游 `local_check_proof` 复检（21/21 全过）。 |
 | [`scripts/build_grh_stub.py`](./scripts/build_grh_stub.py) | 脚本独立原创；内嵌 5 条类型签名镜像自上游 `lsernau/grh-lean` | 生成仅用于本地快速迭代的轻量 `Statements.olean` + `Main.olean`（将每次编译从分钟级降到 10~25 秒；**严禁提交桩文件**）。 |
 | [`scripts/compile_fast.py`](./scripts/compile_fast.py) | 独立原创 | 复用缓存 `LEAN_PATH` 与本地分层 `.olean` 的秒级增量类型检查器。 |

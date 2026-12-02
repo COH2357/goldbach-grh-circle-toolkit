@@ -21,6 +21,10 @@ def main() -> int:
     ap.add_argument("--stub-dir", type=Path, default=None, help="Optional scratch GRH stub directory (prepended to LEAN_PATH)")
     ap.add_argument("--cache-lean-path", type=Path, default=None, help="Optional cached LEAN_PATH file")
     ap.add_argument("--elan-home", type=Path, default=Path(os.environ["ELAN_HOME"]) if "ELAN_HOME" in os.environ else None)
+    ap.add_argument("-L", "--lib-dir", type=Path, action="append", default=[],
+                    help="Additional library directory prepended to LEAN_PATH (repeatable, e.g. -L ./work for layered .oleans)")
+    ap.add_argument("--root", type=Path, default=None,
+                    help="Module root passed to `lean -R` (defaults to file's parent directory)")
     ap.add_argument("--olean-out", type=Path, default=None, help="Optional -o output path to emit an .olean for layered compilation")
     ap.epilog = "Pass additional Lean arguments after --."
     argv = sys.argv[1:]
@@ -31,7 +35,9 @@ def main() -> int:
     args, legacy_extra = ap.parse_known_args(argv)
     extra = legacy_extra + extra
 
+    caller_lean_path = os.environ.get("LEAN_PATH", "")
     src = args.file.resolve()
+    root_dir = args.root.resolve() if args.root else src.parent
     lean_dir = args.repo.resolve() / "lean"
     env = project_env(lean_dir, args.elan_home)
     lake_exe = find_exe("lake", args.elan_home)
@@ -40,16 +46,25 @@ def main() -> int:
         lean_dir, env, lake_exe, args.cache_lean_path, write_cache=True
     )
 
-    parts = []
+    parts: list[str] = []
     if args.stub_dir:
         parts.append(str(args.stub_dir.resolve()))
-    parts.append(str(src.parent))
-    parts.append(base_lean_path)
+    for lib_dir in args.lib_dir:
+        parts.append(str(lib_dir.resolve()))
+    parts.append(str(root_dir))
+    if src.parent != root_dir:
+        parts.append(str(src.parent))
+    if caller_lean_path:
+        parts.append(caller_lean_path)
+    if base_lean_path:
+        parts.append(base_lean_path)
     env["LEAN_PATH"] = os.pathsep.join(parts)
 
-    cmd = [lean_exe, "-R", str(src.parent)]
+    cmd = [lean_exe, "-R", str(root_dir)]
     if args.olean_out:
-        cmd.extend(["-o", str(args.olean_out.resolve())])
+        olean_out = args.olean_out.resolve()
+        olean_out.parent.mkdir(parents=True, exist_ok=True)
+        cmd.extend(["-o", str(olean_out)])
     cmd.extend(extra)
     cmd.append(str(src))
 

@@ -11,10 +11,26 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+
+def _resolve_node(node_arg: str) -> str | None:
+    candidate = Path(node_arg)
+    if candidate.is_file():
+        return str(candidate.resolve())
+    return shutil.which(node_arg)
+
+
+def _print_failure(step_label: str, res: subprocess.CompletedProcess[str]) -> None:
+    print(f"{step_label} FAILED (exit code {res.returncode}):", file=sys.stderr)
+    if res.stdout.strip():
+        print(res.stdout.rstrip(), file=sys.stderr)
+    if res.stderr.strip():
+        print(res.stderr.rstrip(), file=sys.stderr)
 
 
 def main() -> int:
@@ -42,6 +58,15 @@ def main() -> int:
     print(f"[1/3] goldbach.local_check_proof PASS: {proof.name} ({len(raw):,d} bytes)")
 
     guard_js = repo / ".github" / "scripts" / "outside-guard.mjs"
+    node_exe = _resolve_node(args.node)
+    if node_exe is None:
+        print(
+            f"ERROR: Node.js executable {args.node!r} not found in PATH "
+            "(required for [2/3] and [3/3] outside-guard.mjs).",
+            file=sys.stderr,
+        )
+        return 127
+
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
         imp_json = tdp / "imports.json"
@@ -49,17 +74,23 @@ def main() -> int:
         bimp_json = tdp / "build_imports.json"
 
         r1 = subprocess.run(
-            [args.node, str(guard_js), "imports", str(proof), str(imp_json), str(bimp_json)],
-            capture_output=True, text=True, check=True,
+            [node_exe, str(guard_js), "imports", str(proof), str(imp_json), str(bimp_json)],
+            capture_output=True, text=True,
         )
+        if r1.returncode != 0:
+            _print_failure("[2/3] outside-guard.mjs imports", r1)
+            return r1.returncode
         print("[2/3] outside-guard.mjs imports PASS:", r1.stdout.strip())
 
         outdir = tdp / "closure_out"
         outdir.mkdir()
         r2 = subprocess.run(
-            [args.node, str(guard_js), "closure", str(repo), str(bimp_json), args.rel_path, str(outdir)],
-            capture_output=True, text=True, check=True,
+            [node_exe, str(guard_js), "closure", str(repo), str(bimp_json), args.rel_path, str(outdir)],
+            capture_output=True, text=True,
         )
+        if r2.returncode != 0:
+            _print_failure("[3/3] outside-guard.mjs closure", r2)
+            return r2.returncode
         print("[3/3] outside-guard.mjs closure PASS:")
         for line in r2.stdout.strip().splitlines():
             print("     ", line)

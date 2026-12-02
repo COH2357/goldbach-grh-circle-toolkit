@@ -17,10 +17,10 @@
 
 `New.Main` 提供（`lean/Migrated/lsernau/grh-lean/grh_show_term/src/New/Main.lean`）：
 ```lean
-lemma New.zeros_on_line      : DirichletLZerosOnLine
-lemma New.zeta_zeros_on_line : RiemannZetaZerosOnLine
+lemma New.zeros_on_line      (h : DirichletLNonvanishingRightOfHalf) : DirichletLZerosOnLine
+lemma New.zeta_zeros_on_line (h : DirichletLNonvanishingRightOfHalf) : RiemannZetaZerosOnLine
 ```
-以及 `New.Reduction.OneSidedBound.grh : DirichletLNonvanishingRightOfHalf`。
+以及由 `New.Reduction.OneSidedBound` 导出的无条件主定理 `New.grh : DirichletLNonvanishingRightOfHalf`（定义于 `namespace New` 内；调用时传入 `New.zeros_on_line New.grh` 或 `New.zeta_zeros_on_line New.grh`）。
 
 ---
 
@@ -52,7 +52,7 @@ Conjectures.Goldbach.RhTheta.rh_theta_bound :
         + Real.log 4 * Real.sqrt x + 2 * x ^ (1 / 3 : ℝ) * Real.log x
 ```
 
-RH 前提由 `New.zeta_zeros_on_line`（或 `Main.riemannHypothesis`）供给，无需 `axiom`。
+RH 前提由 `New.zeta_zeros_on_line New.grh`（或 `Main.riemannHypothesis`）供给，无需 `axiom`。
 
 ---
 
@@ -125,7 +125,8 @@ import Conjectures.Goldbach.RhThetaBound
 import Conjectures.Goldbach.MertensAbelBridge
 import Conjectures.Cuts.Task5ec7200ff0d3a3308cbcb1f7
 
-#check New.zeta_zeros_on_line
+#check New.zeros_on_line New.grh
+#check New.zeta_zeros_on_line New.grh
 #check Conjectures.Goldbach.RhSchoenfeldPsi
 #check Conjectures.Goldbach.ExplicitPsiSubTheta
 #check Conjectures.Goldbach.RhTheta.rh_theta_bound

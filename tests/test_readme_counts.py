@@ -86,15 +86,15 @@ AUDIT_DECLS = [
 def build_fixture(base: Path) -> Path:
     """Materialise a minimal synthetic repository under ``base`` and return it."""
     (base / "lean" / "GoldbachCircleToolkit").mkdir(parents=True)
-    (base / "docs").mkdir()
+    (base / "docs" / "tooling").mkdir(parents=True)
     (base / "lean" / "GoldbachCircleToolkit" / "Alpha.lean").write_text("\n", newline="\n", encoding="utf-8")
     (base / "lean" / "GoldbachCircleToolkit" / "Beta.lean").write_text("\n", newline="\n", encoding="utf-8")
     (base / "lean" / "Examples.lean").write_text(EXAMPLES_LEAN, newline="\n", encoding="utf-8")
     (base / "verify.py").write_text(VERIFY_PY, newline="\n", encoding="utf-8")
     (base / "README.md").write_text(README, newline="\n", encoding="utf-8")
     (base / "ATTRIBUTION.md").write_text(ATTRIBUTION, newline="\n", encoding="utf-8")
-    (base / "docs" / "COMMUNITY_TOOLS_CATALOG.md").write_text(CATALOG, newline="\n", encoding="utf-8")
-    (base / "docs" / "TOOLKIT_GUIDE.md").write_text(GUIDE, newline="\n", encoding="utf-8")
+    (base / "docs" / "tooling" / "COMMUNITY_TOOLS_CATALOG.md").write_text(CATALOG, newline="\n", encoding="utf-8")
+    (base / "docs" / "tooling" / "TOOLKIT_GUIDE.md").write_text(GUIDE, newline="\n", encoding="utf-8")
     return base
 
 

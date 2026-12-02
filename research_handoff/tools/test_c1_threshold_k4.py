@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # Compute the EXACT sieve constant threshold C1* (and implied distribution level theta* ~ 4/C1* or Chen-adjusted)
 # needed by our FULL V2/V3 toolkit (mod-3 parity cone + even/odd sub-sum G_0, G_1 L^2 cost collapse!)
@@ -80,43 +79,72 @@ def sample_4d_boundary(rho):
     ])
     return pts_all[:, 0] + 1j * pts_all[:, 1], pts_all[:, 2] + 1j * pts_all[:, 3]
 
-M_primes = [3, 5, 7, 17, 31]
-M = 1
-for p in M_primes: M *= p
-ord2 = 120
-pows = [pow(2, nu, M) for nu in range(ord2)]
-mult = np.ones(M, dtype=np.float64) * 2.0
-for p in M_primes:
-    f_nd = p * (p - 2) / ((p - 1) ** 2)
-    f_d = p / (p - 1)
-    mult *= f_nd
-    mult[::p] *= (f_d / f_nd)
-F_mult = np.fft.rfft(mult)
+# --- Fourier engine ---------------------------------------------------------
+# The engine is the expensive part of this script (M = 3*5*7*17*31 = 55335 grid
+# points plus every degree-2..4 singular-series table), so it is built by
+# build_engine() instead of at import time: importing this module has to stay
+# cheap so that tests and other tools can import it without a full run.
+DEFAULT_M_PRIMES = (3, 5, 7, 17, 31)
+DEFAULT_ORDER = 120
 
-v0 = np.zeros(M); v1 = np.zeros(M)
-for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
-for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
-F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+M = 0
+ord2 = 0
+pows: list = []
+mult = None
+F_mult = F0 = F1 = None
+S_ab: dict = {}
+pos_G = pos_Gt = pos_G0 = pos_G1 = 0.0
+full_G = full_Gt = full_G0 = full_G1 = 0.0
+
 
 def spec_val(arr):
     return float(np.sum(np.fft.irfft(arr, n=M) * mult))
 
-S_ab = {}
-for deg in [2, 3, 4]:
-    for a in range(deg + 1):
-        b = deg - a
-        S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
 
-# Exact diagonal and off-diagonal (pos, full) constants (normalized avg=2.0, eta=1.0)
-# For G  = G0 + G1: diag = log(2), pos = full = S(|F0+F1|^2)
-# For Gt = G0 - G1: diag = log(2), pos = S(|F0|^2 + |F1|^2) (cross terms have negative sign -> dropped!), full = S(|F0-F1|^2)
-# For G0          : diag = 0.5*log(2), pos = full = S(|F0|^2)
-# For G1          : diag = 0.5*log(2), pos = full = S(|F1|^2)
-# For G0*G1 cross : Cauchy-Schwarz => cost = sqrt(M(G0) * M(G1)) = M(G0)!!
-pos_G,  full_G  = spec_val(np.abs(F0+F1)**2), spec_val(np.abs(F0+F1)**2)
-pos_Gt, full_Gt = spec_val(np.abs(F0)**2 + np.abs(F1)**2), spec_val(np.abs(F0-F1)**2)
-pos_G0, full_G0 = spec_val(np.abs(F0)**2), spec_val(np.abs(F0)**2)
-pos_G1, full_G1 = spec_val(np.abs(F1)**2), spec_val(np.abs(F1)**2)
+def build_engine(m_primes=DEFAULT_M_PRIMES, order=DEFAULT_ORDER):
+    """(Re)build the mod-M singular series engine for the given prime set.
+
+    Returns the resulting grid size M. A small prime set gives a fast engine that
+    is enough for shape/contract checks; the default reproduces the report.
+    """
+    global M, ord2, pows, mult, F_mult, F0, F1, S_ab
+    global pos_G, full_G, pos_Gt, full_Gt, pos_G0, full_G0, pos_G1, full_G1
+    M_primes = list(m_primes)
+    M = 1
+    for p in M_primes: M *= p
+    ord2 = order
+    pows = [pow(2, nu, M) for nu in range(ord2)]
+    mult = np.ones(M, dtype=np.float64) * 2.0
+    for p in M_primes:
+        f_nd = p * (p - 2) / ((p - 1) ** 2)
+        f_d = p / (p - 1)
+        mult *= f_nd
+        mult[::p] *= (f_d / f_nd)
+    F_mult = np.fft.rfft(mult)
+
+    v0 = np.zeros(M); v1 = np.zeros(M)
+    for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
+    for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
+    F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+
+    S_ab = {}
+    for deg in [2, 3, 4]:
+        for a in range(deg + 1):
+            b = deg - a
+            S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
+
+    # Exact diagonal and off-diagonal (pos, full) constants (normalized avg=2.0, eta=1.0)
+    # For G  = G0 + G1: diag = log(2), pos = full = S(|F0+F1|^2)
+    # For Gt = G0 - G1: diag = log(2), pos = S(|F0|^2 + |F1|^2) (cross terms have negative sign -> dropped!), full = S(|F0-F1|^2)
+    # For G0          : diag = 0.5*log(2), pos = full = S(|F0|^2)
+    # For G1          : diag = 0.5*log(2), pos = full = S(|F1|^2)
+    # For G0*G1 cross : Cauchy-Schwarz => cost = sqrt(M(G0) * M(G1)) = M(G0)!!
+    pos_G,  full_G  = spec_val(np.abs(F0+F1)**2), spec_val(np.abs(F0+F1)**2)
+    pos_Gt, full_Gt = spec_val(np.abs(F0)**2 + np.abs(F1)**2), spec_val(np.abs(F0-F1)**2)
+    pos_G0, full_G0 = spec_val(np.abs(F0)**2), spec_val(np.abs(F0)**2)
+    pos_G1, full_G1 = spec_val(np.abs(F1)**2), spec_val(np.abs(F1)**2)
+    return M
+
 log2 = math.log(2)
 
 def M_costs_deg2(C1):
@@ -137,6 +165,7 @@ B2_coeffs = [
 ]
 
 def solve_k4_ratio(z0, z1, res_mod3, C1):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     M_costs = M_costs_deg2(C1)
     K_b = 5
@@ -234,14 +263,21 @@ def solve_k4_ratio(z0, z1, res_mod3, C1):
             break
     return true_lhs / true_rhs, [(k, round(M_costs[k]*true_H[k], 3)) for k in range(K_b) if true_H[k] > 1e-4]
 
-print("Sampling 4D K_rho for GRH (0.5001) and MPR (7/12)...")
-z0_g, z1_g = sample_4d_boundary(0.5001 * math.log(2))
-z0_m, z1_m = sample_4d_boundary((7.0/12.0 + 0.0005) * math.log(2))
+def main():
+    """Run the C1 sweep at the default engine size and print the report."""
+    build_engine()
+    print("Sampling 4D K_rho for GRH (0.5001) and MPR (7/12)...")
+    z0_g, z1_g = sample_4d_boundary(0.5001 * math.log(2))
+    z0_m, z1_m = sample_4d_boundary((7.0/12.0 + 0.0005) * math.log(2))
 
-print("\n=== SWEEP OF C_1 FOR K = 4 (FULL 5-BASIS MOD-3 PARITY CONE: G^2, Gt^2, G0^2, G1^2, G0*G1) ===")
-for C1 in [6.7814, 6.2, 5.8, 5.5, 5.2, 5.0, 4.5, 4.0]:
-    r_g0, act_g0 = solve_k4_ratio(z0_g, z1_g, 0, C1)
-    r_g1, act_g1 = solve_k4_ratio(z0_g, z1_g, 1, C1)
-    r_m0, _      = solve_k4_ratio(z0_m, z1_m, 0, C1)
-    r_m1, _      = solve_k4_ratio(z0_m, z1_m, 1, C1)
-    print(f"  C1={C1:6.4f} (theta~{4.0/C1:.3f}): GRH K=4 -> ({r_g0:.4f}, {r_g1:.4f}) {'WIN!!' if min(r_g0,r_g1)>1 else '     '} | MPR K=4 -> ({r_m0:.4f}, {r_m1:.4f}) {'WIN!!' if min(r_m0,r_m1)>1 else ''} | act={act_g0}")
+    print("\n=== SWEEP OF C_1 FOR K = 4 (FULL 5-BASIS MOD-3 PARITY CONE: G^2, Gt^2, G0^2, G1^2, G0*G1) ===")
+    for C1 in [6.7814, 6.2, 5.8, 5.5, 5.2, 5.0, 4.5, 4.0]:
+        r_g0, act_g0 = solve_k4_ratio(z0_g, z1_g, 0, C1)
+        r_g1, act_g1 = solve_k4_ratio(z0_g, z1_g, 1, C1)
+        r_m0, _      = solve_k4_ratio(z0_m, z1_m, 0, C1)
+        r_m1, _      = solve_k4_ratio(z0_m, z1_m, 1, C1)
+        print(f"  C1={C1:6.4f} (theta~{4.0/C1:.3f}): GRH K=4 -> ({r_g0:.4f}, {r_g1:.4f}) {'WIN!!' if min(r_g0,r_g1)>1 else '     '} | MPR K=4 -> ({r_m0:.4f}, {r_m1:.4f}) {'WIN!!' if min(r_m0,r_m1)>1 else ''} | act={act_g0}")
+
+
+if __name__ == "__main__":
+    main()

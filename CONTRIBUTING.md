@@ -131,7 +131,7 @@ python scripts/tool_catalog.py --id verify_full_mathlib
 - **`_AxiomAudit.lean` 的导入块是硬编码的字符串列表**（`verify.py` 里逐行 `import GoldbachCircleToolkit.…` 加 `import Examples`）。漏掉这一处，审计阶段的 `#print axioms` 找不到你的声明，会报 `ERROR: Missing axiom report for …` 并以退出码 3 失败。
 - **计数是硬编码字面量。** README 和 `to_delivery_fragment.py` 里写着「20 个模块」这类字面量（`TOOLKIT_MODULES` 列表长度、`--all` 的帮助文本、README 的功能分组标题与复验说明都会用到）。新增一个模块就全部 +1，**必须手工同步**，没有自动同步机制。
 - 模块数 / 声明数的权威值分别是 `verify.py` 的 `mods` 列表长度和 `AUDIT_DECLS` 长度；README 必须与它们对齐，不要各写各的。
-- 若新模块在 `docs/COMMUNITY_TOOLS_CATALOG.md` / `docs/TOOLKIT_GUIDE.md` 里有对应叙事（吸收社区来源时通常有），同步补一行引用链。
+- 若新模块在 `docs/tooling/COMMUNITY_TOOLS_CATALOG.md` / `docs/tooling/TOOLKIT_GUIDE.md` 里有对应叙事（吸收社区来源时通常有），同步补一行引用链。
 
 ### 4.2 模块本体要求
 
@@ -200,7 +200,7 @@ python verify.py --project <goldbach-proofs>/lean
    }
    ```
 
-   `argv` 里的 `UPSTREAM` / 文件名 / 定理名是占位符，读者自行替换（见 `docs/AGENT_TOOL_WORKFLOWS.md`）。
+   `argv` 里的 `UPSTREAM` / 文件名 / 定理名是占位符，读者自行替换（见 `docs/tooling/AGENT_TOOL_WORKFLOWS.md`）。
 3. **过 `main_guard`。** `.py` 会被 `py_compile` 真编译一遍，密钥模式也会扫——别在脚本里写死 token，也别把测试夹具写成真 key 的形状。
 
 另外：脚本不要偷偷跑网络或写仓库外的路径；需要外部 checkout 的用参数传入，缺参数就报 `ERROR` + 非 0 退出码（`check_guards.py` / `verify_full_mathlib.py` 的 `--repo` 都是必填），不要猜路径。
@@ -325,4 +325,4 @@ python scripts/tool_catalog.py --kind lean --stage residue
 python scripts/tool_catalog.py --query <关键字>
 ```
 
-文档索引：[工具库实战手册](./docs/TOOLKIT_GUIDE.md) · [技法工具书](./docs/MASTER_TECHNIQUES_HANDBOOK.md) · [agent 工具入口](./docs/AGENT_TOOL_WORKFLOWS.md) · [任务尝试记录](./docs/attempts/README.md) · [归属清单](./ATTRIBUTION.md)。
+文档索引：[工具库实战手册](./docs/tooling/TOOLKIT_GUIDE.md) · [技法工具书](./docs/MASTER_TECHNIQUES_HANDBOOK.md) · [agent 工具入口](./docs/tooling/AGENT_TOOL_WORKFLOWS.md) · [任务尝试记录](./docs/attempts/README.md) · [归属清单](./ATTRIBUTION.md)。

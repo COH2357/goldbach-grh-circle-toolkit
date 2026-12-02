@@ -39,15 +39,16 @@ GLUED_PERCENT_RE = re.compile(r"[A-Za-z0-9_]%|%[A-Za-z0-9_]")
 
 
 def load_toolkit_modules() -> list[str]:
-    """Read TOOLKIT_MODULES straight out of the script so the test cannot drift."""
-    tree = ast.parse(FRAGMENT_SCRIPT.read_text(encoding="utf-8"))
-    for node in tree.body:
-        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.List):
-            continue
-        for target in node.targets:
-            if isinstance(target, ast.Name) and target.id == "TOOLKIT_MODULES":
-                return [str(item) for item in ast.literal_eval(node.value)]
-    raise AssertionError("TOOLKIT_MODULES list not found in scripts/to_delivery_fragment.py")
+    """Read pure-Mathlib toolkit modules dynamically via ``discover_toolkit_modules``."""
+    scripts_dir = str(FRAGMENT_SCRIPT.parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import to_delivery_fragment as tdf  # noqa: E402
+
+    modules = tdf.discover_toolkit_modules(REPO_ROOT)
+    if not modules:
+        raise AssertionError("discover_toolkit_modules() returned an empty module list")
+    return modules
 
 
 def assert_guard_clean(test: unittest.TestCase, text: str, label: str = "") -> None:

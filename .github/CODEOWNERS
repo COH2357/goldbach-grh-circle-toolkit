@@ -1,7 +1,18 @@
-# Repository governance & security code owners.
-# All changes to main require approval from the repository owner (@Crescent12138).
-* @Crescent12138
+# Tiered repository governance & security code owners.
+#
+# Content layer (math modules, docs, research handoffs, general tooling):
+# Any core maintainer or repository owner may approve and merge once CI passes.
+* @Crescent12138 @ClaydenPyridine @JasperHuwww @233zhang711 @YiMing-N8S
+/lean/ @Crescent12138 @ClaydenPyridine @JasperHuwww @233zhang711 @YiMing-N8S
+/docs/ @Crescent12138 @ClaydenPyridine @JasperHuwww @233zhang711 @YiMing-N8S
+/research_handoff/ @Crescent12138 @ClaydenPyridine @JasperHuwww @233zhang711 @YiMing-N8S
+
+# Governance, CI security guard, and verification gate layer:
+# Restricted to the repository owner (@Crescent12138) to prevent self-modifying guards.
 /.github/ @Crescent12138
-/scripts/ @Crescent12138
 /verify.py @Crescent12138
-/lean/ @Crescent12138
+/scripts/check_tool_catalog.py @Crescent12138
+/scripts/check_links.py @Crescent12138
+/scripts/check_readme_counts.py @Crescent12138
+/AGENTS.md @Crescent12138
+/SECURITY.md @Crescent12138

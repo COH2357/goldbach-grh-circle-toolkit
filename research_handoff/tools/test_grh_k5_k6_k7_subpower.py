@@ -1,6 +1,5 @@
 import math
 import numpy as np
-from scipy.optimize import linprog
 
 # 1. Exact minimum eta for GRH K=5 using the NEW Short-Interval Fejer-Gallagher Bridge
 #    (rho = 0.5001 * log 2 = 0.34664 FIXED for ALL eta > 0!! Only diagonal log(2)/eta grows!)
@@ -67,36 +66,69 @@ def sample_4d_boundary(rho=rho):
     ])
     return pts_all[:, 0] + 1j * pts_all[:, 1], pts_all[:, 2] + 1j * pts_all[:, 3]
 
-z0, z1 = sample_4d_boundary(rho)
-z = z0 + z1
-print(f"4D K_rho (rho={rho:.5f}): max|z|={np.max(np.abs(z)):.4f}, max|z0|={np.max(np.abs(z0)):.4f}")
+# --- Fourier engine ---------------------------------------------------------
+# The exact mod-M singular series for M = 608685 (3*5*7*11*17*31, ord=120) is the
+# expensive part of this script, so it is built by build_engine() instead of at
+# import time: importing this module has to stay cheap so that tests and other
+# tools can import it without paying for a full run.
+DEFAULT_M_PRIMES = (3, 5, 7, 11, 17, 31)
+DEFAULT_ORDER = 120
 
-# Precompute exact mod-M singular series for M = 608685 (3*5*7*11*17*31, ord=120!)
-M_primes = [3, 5, 7, 11, 17, 31]
-M = 1
-for p in M_primes: M *= p
-ord2 = 120
-pows = [pow(2, nu, M) for nu in range(ord2)]
-mult = np.ones(M, dtype=np.float64) * 2.0
-for p in M_primes:
-    f_nd = p * (p - 2) / ((p - 1) ** 2)
-    f_d = p / (p - 1)
-    mult *= f_nd
-    mult[::p] *= (f_d / f_nd)
-F_mult = np.fft.rfft(mult)
+M = 0
+ord2 = 0
+pows: list = []
+mult = None
+F_mult = F0 = F1 = F_all = None
+S_ab: dict = {}
+S2_off = S4_off = 0.0
+M_G2_licht = 0.0
+# 4D sample points; filled by main() (sample_4d_boundary() is not the expensive part,
+# but it is still work, so it must not run at import time).
+z0 = z1 = z = None
 
-v0 = np.zeros(M); v1 = np.zeros(M)
-for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
-for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
-F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
-F_all = F0 + F1
 
 def spec_val(arr):
     return float(np.sum(np.fft.irfft(arr, n=M) * mult))
 
-S2_off = spec_val(np.abs(F_all) ** 2)        # E[S_raw(2^a - 2^b)] ~ 2.47
-S4_off = spec_val(np.abs(F_all ** 2) ** 2)   # E[S_raw(2^a+2^b-2^c-2^d)] ~ 2.10
-print(f"M = {M}: S2_off = {S2_off:.5f}, S4_off = {S4_off:.5f}")
+
+def build_engine(m_primes=DEFAULT_M_PRIMES, order=DEFAULT_ORDER):
+    """(Re)build the mod-M singular-series engine for the given prime set.
+
+    Returns the resulting grid size M. A small prime set gives a fast engine that
+    is enough for shape/contract checks; the default reproduces the report.
+    """
+    global M, ord2, pows, mult, F_mult, F0, F1, F_all, S_ab
+    global S2_off, S4_off, M_G2_licht
+    M_primes = list(m_primes)
+    M = 1
+    for p in M_primes: M *= p
+    ord2 = order
+    pows = [pow(2, nu, M) for nu in range(ord2)]
+    mult = np.ones(M, dtype=np.float64) * 2.0
+    for p in M_primes:
+        f_nd = p * (p - 2) / ((p - 1) ** 2)
+        f_d = p / (p - 1)
+        mult *= f_nd
+        mult[::p] *= (f_d / f_nd)
+    F_mult = np.fft.rfft(mult)
+
+    v0 = np.zeros(M); v1 = np.zeros(M)
+    for nu in range(0, ord2, 2): v0[pows[nu]] += 1.0 / ord2
+    for nu in range(1, ord2, 2): v1[pows[nu]] += 1.0 / ord2
+    F0 = np.fft.rfft(v0); F1 = np.fft.rfft(v1)
+    F_all = F0 + F1
+
+    S2_off = spec_val(np.abs(F_all) ** 2)        # E[S_raw(2^a - 2^b)] ~ 2.47
+    S4_off = spec_val(np.abs(F_all ** 2) ** 2)   # E[S_raw(2^a+2^b-2^c-2^d)] ~ 2.10
+    # Lichtman-C1 off-diagonal cost of |S G^2|^2; solve_k6_M608685() reads it back.
+    M_G2_licht = (6.7814 / 2.0 - 1.0) * S4_off
+
+    S_ab = {}
+    for deg in [3, 4, 5, 6]:
+        for a in range(deg + 1):
+            b = deg - a
+            S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
+    return M
 
 # ------------------------------------------------------------------
 # TEST 1: GRH K = 5 SUBPOWER (NEW Short-Interval Bridge: rho = 0.34664 FIXED!)
@@ -110,15 +142,10 @@ print(f"M = {M}: S2_off = {S2_off:.5f}, S4_off = {S4_off:.5f}")
 #     Check at eta=1, C1=6.7814: log(2) + 2.3907 * 2.47 = 0.6931 + 5.905 = 6.598 (Wait: in V1, S_k was normalized to avg=1.0,
 #     so M_fac was 6.598 / 2 = 3.299! EXACT MATCH! Every quantity here is 2x V1!)
 # ------------------------------------------------------------------
-S_ab = {}
-for deg in [3, 4, 5, 6]:
-    for a in range(deg + 1):
-        b = deg - a
-        S_ab[(a, b)] = np.fft.irfft((F0 ** a) * (F1 ** b) * F_mult, n=M)
-
 # Find max LHS / H_Q3 for K = 5 with P_5 = G^2 * Q_3(G_0, G_1) on K_{0.34664}^{(4D)}!
 # Q_3(z0, z1) = p30 z0^3 + p21 z0^2 z1 + p12 z0 z1^2 + p03 z1^3 - q20 z0^2 - q11 z0 z1 - q02 z1^2 - r10 z0 - r01 z1 (9 vars!)
 def solve_k5_ratio(res_mod3):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     # vars: 0..3 (p3), 4..6 (q2), 7..8 (r1), 9 (t_lhs) -> normalize H_Q3 == 1.0, maximize t_lhs!
     n_vars = 10
@@ -195,48 +222,11 @@ def solve_k5_ratio(res_mod3):
             break
     return true_lhs / true_H
 
-print("\n=== TEST 1: GRH K = 5 SUBPOWER (NEW Short-Interval Bridge, rho = 0.34664 FIXED!) ===")
-r5_0 = solve_k5_ratio(0)
-r5_1 = solve_k5_ratio(1)
-r5_min = min(r5_0, r5_1)
-print(f"  Max LHS / H_Q3 (normalized avg=2.0): N===0(mod3) -> {r5_0:.5f}, N===1,2(mod3) -> {r5_1:.5f} (min = {r5_min:.5f})")
-for C1_val, lbl in [(6.7814, "Lichtman C1=6.7814"), (8.0, "Selberg C1=8.0")]:
-    off_cost = (C1_val / 2.0 - 1.0) * S2_off
-    # Need log(2)/eta + off_cost < r5_min => eta > log(2) / (r5_min - off_cost)
-    if r5_min > off_cost:
-        eta_min = math.log(2) / (r5_min - off_cost)
-        print(f"  [{lbl}]: off_cost={off_cost:.4f} => GRH K=5 reaches eta > {eta_min:.4f}!! (OLD V2 was ~0.85!)")
-    else:
-        print(f"  [{lbl}]: off_cost={off_cost:.4f} >= r5_min={r5_min:.4f}")
-
-# ------------------------------------------------------------------
-# TEST 2: GRH K = 7 ARBITRARY eps > 0 UNDER CLASSICAL SELBERG C1 = 8.0 (PLAIN 2D!)
-#   P_7(G) = G^4 * (G^3 - c6*L*G^2 - c5*L^2*G)
-# ------------------------------------------------------------------
-print("\n=== TEST 2: GRH K = 7 ARBITRARY eps > 0 (Plain 2D, Classical Selberg C1 = 8.0!) ===")
-S7 = np.fft.irfft((F_all ** 7) * F_mult, n=M)
-S6 = np.fft.irfft((F_all ** 6) * F_mult, n=M)
-S5 = np.fft.irfft((F_all ** 5) * F_mult, n=M)
-M_G2_selb = (8.0 / 2.0 - 1.0) * S4_off
-M_G2_licht = (6.7814 / 2.0 - 1.0) * S4_off
-best7 = (0.0, None)
-for c6 in np.linspace(0.0, 0.7, 36):
-    for c5 in np.linspace(0.0, 0.2, 21):
-        lhs = float(np.min(S7 - c6 * S6 - c5 * S5))
-        if lhs <= 0: continue
-        H7 = float(np.max(np.abs(z**3 - c6 * z**2 - c5 * z)))
-        r = lhs / (H7 * M_G2_selb)
-        if r > best7[0]: best7 = (r, (c6, c5, lhs, H7))
-c6, c5, lhs7, H7 = best7[1]
-print(f"  Plain 2D G^4*(G^3 - {c6:.2f}LG^2 - {c5:.2f}L^2G): LHS={lhs7:.4f}, H={H7:.4f}")
-print(f"    Selberg C1=8.0   : RATIO = {lhs7/(H7*M_G2_selb):.4f} >>> MASSIVE WIN (ZERO 4D B&B NEEDED!!)")
-print(f"    Lichtman C1=6.781: RATIO = {lhs7/(H7*M_G2_licht):.4f}")
-
 # ------------------------------------------------------------------
 # TEST 3: GRH K = 6 ARBITRARY eps > 0 ON M = 608685 (single-basis G^4 * Q_2(G_0, G_1))
 # ------------------------------------------------------------------
-print("\n=== TEST 3: GRH K = 6 ARBITRARY eps > 0 ON M = 608685 (G^4 * Q_2) ===")
 def solve_k6_M608685(res_mod3):
+    from scipy.optimize import linprog
     idx_N = np.arange(res_mod3, M, 3)
     n_vars = 7  # 6 coeffs of Q_2 + t_lhs, normalize |Q_2| <= 1.0
     c_obj = np.zeros(n_vars); c_obj[6] = -1.0
@@ -311,5 +301,57 @@ def solve_k6_M608685(res_mod3):
     ratio = (true_lhs / true_H) / M_G2_licht
     print(f"  N==={res_mod3}(mod3): LHS/H = {true_lhs/true_H:.5f} vs M_G2_licht = {M_G2_licht:.5f} => RATIO = {ratio:.4f} | Q={np.round(x[:6]/x[0], 4)}")
 
-for r3 in [0, 1]:
-    solve_k6_M608685(r3)
+
+def main():
+    """Run all three GRH checks at the default engine size and print the report."""
+    global z0, z1, z
+    build_engine()
+    z0, z1 = sample_4d_boundary(rho)
+    z = z0 + z1
+    print(f"4D K_rho (rho={rho:.5f}): max|z|={np.max(np.abs(z)):.4f}, max|z0|={np.max(np.abs(z0)):.4f}")
+    print(f"M = {M}: S2_off = {S2_off:.5f}, S4_off = {S4_off:.5f}")
+
+    print("\n=== TEST 1: GRH K = 5 SUBPOWER (NEW Short-Interval Bridge, rho = 0.34664 FIXED!) ===")
+    r5_0 = solve_k5_ratio(0)
+    r5_1 = solve_k5_ratio(1)
+    r5_min = min(r5_0, r5_1)
+    print(f"  Max LHS / H_Q3 (normalized avg=2.0): N===0(mod3) -> {r5_0:.5f}, N===1,2(mod3) -> {r5_1:.5f} (min = {r5_min:.5f})")
+    for C1_val, lbl in [(6.7814, "Lichtman C1=6.7814"), (8.0, "Selberg C1=8.0")]:
+        off_cost = (C1_val / 2.0 - 1.0) * S2_off
+        # Need log(2)/eta + off_cost < r5_min => eta > log(2) / (r5_min - off_cost)
+        if r5_min > off_cost:
+            eta_min = math.log(2) / (r5_min - off_cost)
+            print(f"  [{lbl}]: off_cost={off_cost:.4f} => GRH K=5 reaches eta > {eta_min:.4f}!! (OLD V2 was ~0.85!)")
+        else:
+            print(f"  [{lbl}]: off_cost={off_cost:.4f} >= r5_min={r5_min:.4f}")
+
+    # ------------------------------------------------------------------
+    # TEST 2: GRH K = 7 ARBITRARY eps > 0 UNDER CLASSICAL SELBERG C1 = 8.0 (PLAIN 2D!)
+    #   P_7(G) = G^4 * (G^3 - c6*L*G^2 - c5*L^2*G)
+    # ------------------------------------------------------------------
+    print("\n=== TEST 2: GRH K = 7 ARBITRARY eps > 0 (Plain 2D, Classical Selberg C1 = 8.0!) ===")
+    S7 = np.fft.irfft((F_all ** 7) * F_mult, n=M)
+    S6 = np.fft.irfft((F_all ** 6) * F_mult, n=M)
+    S5 = np.fft.irfft((F_all ** 5) * F_mult, n=M)
+    M_G2_selb = (8.0 / 2.0 - 1.0) * S4_off
+    M_G2_licht = (6.7814 / 2.0 - 1.0) * S4_off
+    best7 = (0.0, None)
+    for c6 in np.linspace(0.0, 0.7, 36):
+        for c5 in np.linspace(0.0, 0.2, 21):
+            lhs = float(np.min(S7 - c6 * S6 - c5 * S5))
+            if lhs <= 0: continue
+            H7 = float(np.max(np.abs(z**3 - c6 * z**2 - c5 * z)))
+            r = lhs / (H7 * M_G2_selb)
+            if r > best7[0]: best7 = (r, (c6, c5, lhs, H7))
+    c6, c5, lhs7, H7 = best7[1]
+    print(f"  Plain 2D G^4*(G^3 - {c6:.2f}LG^2 - {c5:.2f}L^2G): LHS={lhs7:.4f}, H={H7:.4f}")
+    print(f"    Selberg C1=8.0   : RATIO = {lhs7/(H7*M_G2_selb):.4f} >>> MASSIVE WIN (ZERO 4D B&B NEEDED!!)")
+    print(f"    Lichtman C1=6.781: RATIO = {lhs7/(H7*M_G2_licht):.4f}")
+
+    print("\n=== TEST 3: GRH K = 6 ARBITRARY eps > 0 ON M = 608685 (G^4 * Q_2) ===")
+    for r3 in [0, 1]:
+        solve_k6_M608685(r3)
+
+
+if __name__ == "__main__":
+    main()

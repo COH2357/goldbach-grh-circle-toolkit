@@ -1,4 +1,4 @@
-import TwistedPrimeSumGRH.MajorArcDesk
+import TwistedPrimeSumGRH.MajorArcSingular
 
 /-!
 Usage examples. GRH is a hypothesis here so that this file needs no GRH package.
@@ -103,3 +103,33 @@ example (hGRH : GRHH) (n : ℕ) (hn : 16 ≤ n) (Q : ℕ) (hQ : 1 ≤ Q) (hQn : 
 #print axioms MajorArcGRH.major_arc_binary_desk
 #print axioms MajorArcGRH.major_arc_binary_prime_desk
 #print axioms MajorArcGRH.major_arc_integral_prime_gen
+
+open MajorArcGRH in
+/-- Truncated singular series: positive for even `m` once `√Q > 21 · 3^{ω_Q(m)}`. -/
+example (m : ℤ) (hm : Even m) (Q : ℕ) (hQ : 2 ≤ Q) :
+    1 - 21 * 3 ^ omegaQ Q m / Real.sqrt Q ≤
+      (∑ q ∈ Finset.Icc 1 Q, mq q ^ 2 * cq q m).re :=
+  singular_series_lower m hm hQ
+
+open MajorArcGRH TwistedGRH in
+/-- Several shifts with nonnegative weights (for example the expansion of `G(α)^k e(-Nα)`). -/
+example (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 2 ≤ Q) (h2QN : 2 * Q ≤ N) (m : ℤ)
+    (S : Finset ℤ) (w : ℤ → ℝ) (hw : ∀ s ∈ S, 0 ≤ w s) (hev : ∀ s ∈ S, Even (m - s)) :
+    ∑ s ∈ S, w s * (rho 0 N 0 N (m - s) : ℝ) * (1 - 21 * 3 ^ omegaQ Q (m - s) / Real.sqrt Q) -
+      ((∑ s ∈ S, w s) * (24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N *
+          (Real.log N ^ 2 * (Real.log N + 1))) +
+        ∑ s ∈ S, w s * ∑ q ∈ Finset.Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * N / (2 * Q))) ≤
+    (∑ q ∈ Finset.Icc 1 Q, ∑ a ∈ (Finset.range q).filter (fun a => a.Coprime q),
+        ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q),
+          SPp 0 N α * SPp 0 N α *
+            ∑ s ∈ S, (w s : ℂ) * TwistedGRHResidue.ex (-(((m - s : ℤ) : ℝ) * α))).re :=
+  major_arc_shifts_lower_prime hGRH hN hQ h2QN (Nat.zero_le N) le_rfl (Nat.zero_le N) le_rfl
+    m S w hw hev
+
+#print axioms MajorArcGRH.cq_eq_rr
+#print axioms MajorArcGRH.singular_series_lower
+#print axioms MajorArcGRH.major_arc_lower_prime
+#print axioms MajorArcGRH.major_arc_shifts_prime
+#print axioms MajorArcGRH.major_arc_shifts_prime_desk
+#print axioms MajorArcGRH.major_arc_shifts_lower_prime
+#print axioms MajorArcGRH.major_arc_shifts_lower_prime_desk

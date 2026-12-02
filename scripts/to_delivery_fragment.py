@@ -19,32 +19,45 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-TOOLKIT_MODULES = [
-    "FareySobolevKit",
-    "GreedyHittingSet",
-    "AnalyticTricksKit",
-    "VinogradovReciprocalKit",
-    "FejerSamplingKit",
-    "PlancherelMellinPrimeKit",
-    "ArithProgCircleKit",
-    "PolynomialMomentBarrierKit",
-    "FiberGaussCircleKit",
-    "PrescribedResiduePacketsAC",
-    "LinnikZeroDiagMajorantKit",
-    "QuadraticStructuralDecompKit",
-    "CongruenceVarianceCircleKit",
-    "PolynomialEnergyKit",
-    "WeylDifferencingHuaKit",
-    "KloostermanDispersionKit",
-    "SelbergSieveWheelKit",
-    "ExplicitChebyshevMertensKit",
-    "OscillatoryIntegralSmoothingKit",
-    "WeilDispersionKit",
-    "WindowCorrectionKit",
-]
+
+def discover_toolkit_modules(repo_root: Path | None = None) -> list[str]:
+    """Discover all pure-Mathlib toolkit module names under ``lean/GoldbachCircleToolkit``.
+
+    Uses ``docs/tool_catalog.json`` order when available and appends any newly added
+    ``.lean`` files on disk in sorted order, eliminating manual list drift.
+    """
+    root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
+    kit_dir = root / "lean" / "GoldbachCircleToolkit"
+    disk_modules = sorted(p.stem for p in kit_dir.glob("*.lean") if p.is_file()) if kit_dir.is_dir() else []
+    disk_set = set(disk_modules)
+
+    ordered: list[str] = []
+    catalog_path = root / "docs" / "tool_catalog.json"
+    if catalog_path.is_file():
+        try:
+            data = json.loads(catalog_path.read_text(encoding="utf-8"))
+            for entry in data.get("entries", []):
+                if entry.get("kind") != "lean":
+                    continue
+                path_val = str(entry.get("path", "")).replace("\\", "/")
+                if path_val.startswith("lean/GoldbachCircleToolkit/") and path_val.endswith(".lean"):
+                    stem = Path(path_val).stem
+                    if stem in disk_set and stem not in ordered:
+                        ordered.append(stem)
+        except (OSError, json.JSONDecodeError, TypeError):
+            pass
+
+    for stem in disk_modules:
+        if stem not in ordered:
+            ordered.append(stem)
+    return ordered
+
+
+TOOLKIT_MODULES = discover_toolkit_modules()
 
 
 def to_delivery_fragment(text: str, drop_header: bool = True, drop_local_imports: bool = True) -> str:
@@ -86,7 +99,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description="Convert GoldbachCircleToolkit modules into local_check_proof-clean delivery fragments."
     )
-    ap.add_argument("--all", action="store_true", help="Process all 20 pure-Mathlib toolkit modules")
+    ap.add_argument("--all", action="store_true", help="Process all pure-Mathlib toolkit modules under lean/GoldbachCircleToolkit/")
     ap.add_argument("--module", action="append", default=[], help="Specific module name(s), e.g. PolynomialEnergyKit")
     ap.add_argument("--drop-header", action="store_true", default=True, help="Drop leading copyright/doc header before first import (default: True)")
     ap.add_argument("--keep-header", action="store_true", help="Keep the leading copyright/doc header instead of dropping it")

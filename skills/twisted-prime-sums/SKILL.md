@@ -27,7 +27,7 @@ Pointwise GRH cannot give those; say so instead of retrying.
 - `lean/TwistedPrimeSumGRH/Examples.lean`: compiled usage examples.
 - `docs/TWISTED_PRIME_SUMS.md`: the full guide.
 - `docs/twisted_prime_sums_api.json`: machine-readable signatures.
-- `lean/TwistedPrimeSumGRH/MajorArcGRH.lean`, `MajorArcDesk.lean` and `docs/MAJOR_ARCS_GRH.md`: integrals over the major arcs, including the desk's ∫₀¹ form (namespace `MajorArcGRH`).
+- `lean/TwistedPrimeSumGRH/MajorArcGRH.lean`, `MajorArcDesk.lean`, `MajorArcSingular.lean` and `docs/MAJOR_ARCS_GRH.md`: integrals over the major arcs, including the desk's ∫₀¹ form (namespace `MajorArcGRH`).
 
 The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; the module must be compiled inside a goldbach-proofs `lean/` project. Every theorem uses only `[propext, Classical.choice, Quot.sound]`.
 
@@ -46,12 +46,13 @@ The imports are `Mathlib` and `Conjectures.Goldbach.GmSmoothedExplicitFormula`; 
    - The binary main term ρ(m)·Σ_{q≤Q} (μ/φ)²c_q(m): `major_arc_binary_prime` (needs 2Q ≤ N).
    - The pointwise model on one arc: `model_Ico`. The singular integral alone: `singular_integral`.
    - The desk's ∫₀¹ 1_arcs form (arcs with a ≤ q, radius Q/(qn); `deskArcs n Q` by `rfl`): `integral_deskArcs` (needs 2Q² < n), and `major_arc_binary_prime_desk` in `MajorArcDesk.lean`, which allows sums up to N with n ≤ N ≤ 2n.
+   - Several shifts (Φ = Σ w_s e(−(m−s)α), for example G^k·e(−Nα)) and a lower bound: `major_arc_shifts_prime`, `major_arc_shifts_lower_prime` (and `_desk`), with the truncated singular series ≥ 1 − 21·3^{ω_Q(m)}/√Q for even m (`singular_series_lower`), in `MajorArcSingular.lean`.
 
 Every result has an `_explicit` version with a numeric constant (`twisted_prim_explicit : TP 825000`; sharp and residue bounds `825000 + 4`; `main_bound_explicit` `4·825000 + 10`), an `∃ K` version, and an `_of` version taking any `K` with `TP K`. Prefer `_explicit` when a threshold must be numeric.
 
 ## Discharging GRH
 
-- In a desk task file: `import Main` and pass `LFunction_ne_zero_of_half_lt_re`, or `import New.Main` and pass `New.Reduction.OneSidedBound.grh` (recommended in `docs/GRH_EXPLICIT_BOUNDS.md`). `GRHH` unfolds to `DirichletLNonvanishingRightOfHalf`, so no conversion is needed.
+- In a desk task file: `import Main` and pass `LFunction_ne_zero_of_half_lt_re`, or `import New.Main` and pass `New.grh` (recommended in `docs/GRH_EXPLICIT_BOUNDS.md`). `GRHH` unfolds to `DirichletLNonvanishingRightOfHalf`, so no conversion is needed.
 - For local testing without the GRH package: take `(hGRH : TwistedGRH.GRHH)` as a hypothesis. A twin importing `ResearchSupport.GRHSource.Statements` and taking `DirichletLNonvanishingRightOfHalf` also works.
 
 ## Recipe for a desk statement (N^ε target)

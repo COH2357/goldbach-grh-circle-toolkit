@@ -22,7 +22,7 @@ GRH is the hypothesis `TwistedGRH.GRHH`:
   1 / 2 < s.re → χ ≠ 1 ∨ s ≠ 1 → χ.LFunction s ≠ 0
 ```
 
-This is definitionally `DirichletLNonvanishingRightOfHalf`. In a desk proof, `import Main` and pass `LFunction_ne_zero_of_half_lt_re` (or `import New.Main` and pass `New.Reduction.OneSidedBound.grh`; see `docs/GRH_EXPLICIT_BOUNDS.md`).
+This is definitionally `DirichletLNonvanishingRightOfHalf`. In a desk proof, `import Main` and pass `LFunction_ne_zero_of_half_lt_re` (or `import New.Main` and pass `New.grh`; see `docs/GRH_EXPLICIT_BOUNDS.md`).
 
 Notation:
 - `exo t = Complex.exp (2πi t)`. `TwistedGRHResidue.exp_eq_ex` converts the desk form `Complex.exp (↑(2 * π * ↑n * β) * I)`.

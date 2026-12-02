@@ -7,7 +7,8 @@ WARNING:
   into `CGandGameEngineLearner/goldbach-proofs`.
 
 Attribution:
-  The 5 statement signatures mirror `lean/Migrated/lsernau/grh-lean/grh_show_term/src/{Statements,Main}.lean`
+  The statement signatures mirror `lean/Migrated/lsernau/grh-lean/grh_show_term/src/`
+  (`Statements.lean`, `New/Reduction/OneSidedBound.lean`, `New/Main.lean`, `Main.lean`)
   by lsernau (migrated into `CGandGameEngineLearner/goldbach-proofs`).
   This builder script itself was written independently for local development speed.
 """
@@ -42,6 +43,27 @@ def PrimitiveDirichletLZerosOnLine : Prop :=
     ∀ s : ℂ, 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2
 """
 
+NEW_ONESIDED_SRC = """import Statements
+
+-- SCRATCH-ONLY STUB mirroring lean/Migrated/lsernau/grh-lean/grh_show_term/src/New/Reduction/OneSidedBound.lean
+-- Credit: lsernau/grh-lean (migrated into CGandGameEngineLearner/goldbach-proofs).
+-- NEVER commit or submit this stub.
+namespace New
+
+axiom grh : DirichletLNonvanishingRightOfHalf
+
+end New
+"""
+
+NEW_MAIN_SRC = """import New.Reduction.OneSidedBound
+
+-- SCRATCH-ONLY STUB mirroring lean/Migrated/lsernau/grh-lean/grh_show_term/src/New/Main.lean
+-- Credit: lsernau/grh-lean (migrated into CGandGameEngineLearner/goldbach-proofs).
+-- NEVER commit or submit this stub.
+axiom New.zeros_on_line (h : DirichletLNonvanishingRightOfHalf) : DirichletLZerosOnLine
+axiom New.zeta_zeros_on_line (h : DirichletLNonvanishingRightOfHalf) : RiemannZetaZerosOnLine
+"""
+
 MAIN_SRC = """import Statements
 
 -- SCRATCH-ONLY STUB mirroring lean/Migrated/lsernau/grh-lean/grh_show_term/src/Main.lean
@@ -53,6 +75,13 @@ axiom LFunction_ne_zero_of_half_lt_re : DirichletLNonvanishingRightOfHalf
 axiom LFunction_eq_zero_re : DirichletLZerosOnLine
 axiom LFunction_eq_zero_re_of_isPrimitive : PrimitiveDirichletLZerosOnLine
 """
+
+STUB_MODULES: tuple[tuple[str, str], ...] = (
+    ("Statements", STATEMENTS_SRC),
+    ("New/Reduction/OneSidedBound", NEW_ONESIDED_SRC),
+    ("New/Main", NEW_MAIN_SRC),
+    ("Main", MAIN_SRC),
+)
 
 
 def main() -> int:
@@ -74,12 +103,14 @@ def main() -> int:
         lean_dir, env, lake_exe, args.cache_lean_path, read_cache=False, write_cache=True
     )
 
-    (out_dir / "Statements.lean").write_bytes(STATEMENTS_SRC.encode("utf-8"))
-    (out_dir / "Main.lean").write_bytes(MAIN_SRC.encode("utf-8"))
+    for mod, src_text in STUB_MODULES:
+        src = out_dir / f"{mod}.lean"
+        src.parent.mkdir(parents=True, exist_ok=True)
+        src.write_bytes(src_text.encode("utf-8"))
 
     env["LEAN_PATH"] = str(out_dir) + os.pathsep + base_lean_path
 
-    for mod in ("Statements", "Main"):
+    for mod, _ in STUB_MODULES:
         src = out_dir / f"{mod}.lean"
         olean = out_dir / f"{mod}.olean"
         print(f"Building {mod}.olean ...")

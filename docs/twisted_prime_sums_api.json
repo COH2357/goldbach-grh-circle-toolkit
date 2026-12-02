@@ -567,7 +567,151 @@
    "signature": "lemma SP_add_one (L U : ℕ) (α : ℝ) : SP L U (α + 1) = SP L U α",
    "doc": "",
    "use": "SP is 1-periodic."
+  },
+  {
+   "name": "MajorArcGRH.arc_sum_shift_eq",
+   "signature": "lemma arc_sum_shift_eq (F : ℝ → ℂ) (hF : Continuous F) (Q : ℕ) (r : ℕ → ℝ) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℂ) : ∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - r q)..((a : ℝ) / q + r q), F α * ∑ s ∈ S, w s * ex (-(((m - s : ℤ) : ℝ) * α)) = ∑ s ∈ S, w s * ∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - r q)..((a : ℝ) / q + r q), F α * ex (-(((m - s : ℤ) : ℝ) * α))",
+   "doc": "Linearity of arc sums in the shift weights.",
+   "use": "Linearity of arc sums in shift weights."
+  },
+  {
+   "name": "MajorArcGRH.norm_shift_combo",
+   "signature": "lemma norm_shift_combo (S : Finset ℤ) (w A B : ℤ → ℂ) (E : ℝ) (T : ℤ → ℝ) (h : ∀ s ∈ S, ‖A s - B s‖ ≤ E + T s) : ‖∑ s ∈ S, w s * A s - ∑ s ∈ S, w s * B s‖ ≤ (∑ s ∈ S, ‖w s‖) * E + ∑ s ∈ S, ‖w s‖ * T s",
+   "doc": "Combining per-shift bounds.",
+   "use": "Combine per-shift bounds."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_shifts",
+   "signature": "theorem major_arc_shifts (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (h2QN : 2 * Q ≤ N) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℂ) : ‖(∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q), SP L₁ U₁ α * SP L₂ U₂ α * ∑ s ∈ S, w s * ex (-(((m - s : ℤ) : ℝ) * α))) - ∑ s ∈ S, w s * ((rho L₁ U₁ L₂ U₂ (m - s) : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q (m - s))‖ ≤ (∑ s ∈ S, ‖w s‖) * (24 * Km * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))) + ∑ s ∈ S, ‖w s‖ * ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * N / (2 * Q))",
+   "doc": "**Multi-shift binary major arcs** (Λ weights). Against `Φ(α) = ∑_{s ∈ S} w_s e(-(m - s) α)` the major-arc integral is `∑_s w_s ρ(m - s) ∑_{q ≤ Q} (μ(q)/φ(q))² c_q(m - s)` up to explicit errors.",
+   "use": "Several shifts (Λ)."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_shifts_prime",
+   "signature": "theorem major_arc_shifts_prime (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (h2QN : 2 * Q ≤ N) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℂ) : ‖(∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q), SPp L₁ U₁ α * SPp L₂ U₂ α * ∑ s ∈ S, w s * ex (-(((m - s : ℤ) : ℝ) * α))) - ∑ s ∈ S, w s * ((rho L₁ U₁ L₂ U₂ (m - s) : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q (m - s))‖ ≤ (∑ s ∈ S, ‖w s‖) * (24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))) + ∑ s ∈ S, ‖w s‖ * ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * N / (2 * Q))",
+   "doc": "**Multi-shift binary major arcs** (prime-only `θ` weights).",
+   "use": "Several shifts (θ)."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_shifts_prime_desk",
+   "signature": "theorem major_arc_shifts_prime_desk (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQ : 1 ≤ Q) (hQM : 2 * Q ^ 2 < M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℂ) : ‖(∫ t in (0 : ℝ)..1, (deskArcs M Q).indicator (fun t => SPp L₁ U₁ t * SPp L₂ U₂ t * ∑ s ∈ S, w s * ex (-(((m - s : ℤ) : ℝ) * t))) t) - ∑ s ∈ S, w s * ((rho L₁ U₁ L₂ U₂ (m - s) : ℂ) * ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q (m - s))‖ ≤ (∑ s ∈ S, ‖w s‖) * (72 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))) + ∑ s ∈ S, ‖w s‖ * ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * M / (2 * Q))",
+   "doc": "**Multi-shift binary major arcs in the desk form** (prime-only `θ` weights), for the desk arcs `deskArcs M Q` with `2Q² < M ≤ N ≤ 2M`.",
+   "use": "Several shifts, desk ∫₀¹ form (θ)."
+  },
+  {
+   "name": "MajorArcGRH.dvdId",
+   "signature": "noncomputable def dvdId (m : ℤ) : ArithmeticFunction ℝ",
+   "doc": "`b ↦ b · [b ∣ m]`.",
+   "use": "b ↦ b·[b ∣ m]."
+  },
+  {
+   "name": "MajorArcGRH.rr",
+   "signature": "noncomputable def rr (m : ℤ) : ArithmeticFunction ℝ",
+   "doc": "`r_m(q) = ∑_{d ∣ q} μ(d) (q/d) [q/d ∣ m]`; it equals the Ramanujan sum `c_q(m)` (`cq_eq_rr`).",
+   "use": "r_m = μ * dvdId m, the Ramanujan sum."
+  },
+  {
+   "name": "MajorArcGRH.cq_eq_rr",
+   "signature": "lemma cq_eq_rr {q : ℕ} (hq : 0 < q) (m : ℤ) : cq q m = ((rr m q : ℝ) : ℂ)",
+   "doc": "The Ramanujan sum is real: `c_q(m) = r_m(q)`.",
+   "use": "c_q(m) = r_m(q), real."
+  },
+  {
+   "name": "MajorArcGRH.gS",
+   "signature": "noncomputable def gS (m : ℤ) : ArithmeticFunction ℝ",
+   "doc": "The summand of the singular series, `g_m(q) = μ(q)² r_m(q)/φ(q)²`.",
+   "use": "g_m(q) = μ(q)² r_m(q)/φ(q)²."
+  },
+  {
+   "name": "MajorArcGRH.isMultiplicative_gS",
+   "signature": "lemma isMultiplicative_gS (m : ℤ) : (gS m).IsMultiplicative",
+   "doc": "",
+   "use": "g_m is multiplicative."
+  },
+  {
+   "name": "MajorArcGRH.singular_sum_eq",
+   "signature": "lemma singular_sum_eq (Q : ℕ) (m : ℤ) : ∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q m = ((∑ q ∈ Icc 1 Q, gS m q : ℝ) : ℂ)",
+   "doc": "The truncated singular series is real.",
+   "use": "Σ_{q≤Q} (μ/φ)² c_q(m) = Σ_{q≤Q} g_m(q)."
+  },
+  {
+   "name": "MajorArcGRH.gS_prime",
+   "signature": "lemma gS_prime (m : ℤ) {p : ℕ} (hp : p.Prime) : gS m p = (if (p : ℤ) ∣ m then ((p : ℝ) - 1) else -1) / ((p : ℝ) - 1) ^ 2",
+   "doc": "",
+   "use": "g_m(p) = 1/(p−1) or −1/(p−1)²."
+  },
+  {
+   "name": "MajorArcGRH.primesTo",
+   "signature": "def primesTo (Q : ℕ) : Finset ℕ",
+   "doc": "The primes up to `Q`.",
+   "use": "Primes up to Q."
+  },
+  {
+   "name": "MajorArcGRH.euler_sum",
+   "signature": "lemma euler_sum (m : ℤ) (Q : ℕ) (f : ArithmeticFunction ℝ) (hf : f.IsMultiplicative) : ∑ d ∈ (∏ p ∈ primesTo Q, p).divisors, f d = ∏ p ∈ primesTo Q, (1 + f p)",
+   "doc": "Euler product over the primes up to `Q`.",
+   "use": "Euler product over primes ≤ Q for multiplicative f."
+  },
+  {
+   "name": "MajorArcGRH.trunc_eq",
+   "signature": "lemma trunc_eq (m : ℤ) (Q : ℕ) : ∑ q ∈ Icc 1 Q, gS m q = ∑ d ∈ (∏ p ∈ primesTo Q, p).divisors.filter (· ≤ Q), gS m d",
+   "doc": "Truncation: the sum over `q ≤ Q` is the sum over divisors `d ≤ Q` of the primorial.",
+   "use": "Σ_{q≤Q} g = Σ over divisors ≤ Q of the primorial."
+  },
+  {
+   "name": "MajorArcGRH.half_le_prod",
+   "signature": "lemma half_le_prod (T : Finset ℕ) (hT : ∀ p ∈ T, 3 ≤ p) : 1 / 2 ≤ ∏ p ∈ T, (1 - 1 / ((p : ℝ) - 1) ^ 2)",
+   "doc": "`∏_{p ∈ T} (1 - 1/(p-1)²) ≥ 1/2` for any finite set of integers `p ≥ 3`.",
+   "use": "Π (1 − 1/(p−1)²) ≥ 1/2 for p ≥ 3."
+  },
+  {
+   "name": "MajorArcGRH.euler_lower",
+   "signature": "lemma euler_lower (m : ℤ) (hm : Even m) {Q : ℕ} (hQ : 2 ≤ Q) : 1 ≤ ∏ p ∈ primesTo Q, (1 + gS m p)",
+   "doc": "For even `m`, the Euler product over the primes up to `Q` is at least `1`.",
+   "use": "Π_{p≤Q}(1 + g_m(p)) ≥ 1 for even m."
+  },
+  {
+   "name": "MajorArcGRH.singular_ge_rankin",
+   "signature": "lemma singular_ge_rankin (m : ℤ) (hm : Even m) {Q : ℕ} (hQ : 2 ≤ Q) : 1 - (1 / Real.sqrt Q) * ∏ p ∈ primesTo Q, (1 + |gS m p| * Real.sqrt p) ≤ ∑ q ∈ Icc 1 Q, gS m q",
+   "doc": "**Lower bound with the Rankin tail.** For even `m` and `Q ≥ 2`: `∑_{q ≤ Q} g_m(q) ≥ 1 - Q^{-1/2} ∏_{p ≤ Q} (1 + |g_m(p)| √p)`.",
+   "use": "Rankin-tail lower bound."
+  },
+  {
+   "name": "MajorArcGRH.rankin_prod_le",
+   "signature": "lemma rankin_prod_le (m : ℤ) (hm : Even m) (Q : ℕ) : ∏ p ∈ primesTo Q, (1 + |gS m p| * Real.sqrt p) ≤ 21 * 3 ^ omegaQ Q m",
+   "doc": "The Rankin product is at most `21 · 3^{ω_Q(m)}` for even `m`.",
+   "use": "Π(1 + |g_m(p)|√p) ≤ 21·3^{ω_Q(m)}."
+  },
+  {
+   "name": "MajorArcGRH.omegaQ",
+   "signature": "noncomputable def omegaQ (Q : ℕ) (m : ℤ) : ℕ",
+   "doc": "Number of primes `p ≤ Q` dividing `m`.",
+   "use": "#{p ≤ Q prime : p ∣ m}."
+  },
+  {
+   "name": "MajorArcGRH.singular_series_lower",
+   "signature": "theorem singular_series_lower (m : ℤ) (hm : Even m) {Q : ℕ} (hQ : 2 ≤ Q) : 1 - 21 * 3 ^ omegaQ Q m / Real.sqrt Q ≤ (∑ q ∈ Icc 1 Q, mq q ^ 2 * cq q m).re",
+   "doc": "**Truncated singular series lower bound.** For even `m` and `Q ≥ 2`, `Re ∑_{q ≤ Q} (μ(q)/φ(q))² c_q(m) ≥ 1 - 21 · 3^{ω_Q(m)} / √Q`, where `ω_Q(m)` counts the primes `p ≤ Q` dividing `m`. (The sum is real; see `singular_sum_eq`.)",
+   "use": "Truncated singular series ≥ 1 − 21·3^{ω_Q(m)}/√Q for even m."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_lower_prime",
+   "signature": "theorem major_arc_lower_prime (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 2 ≤ Q) (h2QN : 2 * Q ≤ N) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (hm : Even m) : (rho L₁ U₁ L₂ U₂ m : ℝ) * (1 - 21 * 3 ^ omegaQ Q m / Real.sqrt Q) - (24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1)) + ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q m‖ * ((q : ℝ) * N / (2 * Q))) ≤ (∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q), SPp L₁ U₁ α * SPp L₂ U₂ α * ex (-((m : ℝ) * α))).re",
+   "doc": "**GRH major-arc lower bound** (prime-only weights, arc-sum form): for even `m`, `Re ∑_arcs ∫ S₁ S₂ e(-mα) ≥ ρ(m) (1 - 21·3^{ω_Q(m)}/√Q) - E`, with `E` the error of `major_arc_binary_prime`.",
+   "use": "GRH major-arc lower bound, single shift."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_shifts_lower_prime",
+   "signature": "theorem major_arc_shifts_lower_prime (hGRH : GRHH) {N Q : ℕ} (hN : 16 ≤ N) (hQ : 2 ≤ Q) (h2QN : 2 * Q ≤ N) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℝ) (hw : ∀ s ∈ S, 0 ≤ w s) (hev : ∀ s ∈ S, Even (m - s)) : ∑ s ∈ S, w s * (rho L₁ U₁ L₂ U₂ (m - s) : ℝ) * (1 - 21 * 3 ^ omegaQ Q (m - s) / Real.sqrt Q) - ((∑ s ∈ S, w s) * (24 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))) + ∑ s ∈ S, w s * ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * N / (2 * Q))) ≤ (∑ q ∈ Icc 1 Q, ∑ a ∈ (range q).filter (fun a => a.Coprime q), ∫ α in ((a : ℝ) / q - rad N Q q)..((a : ℝ) / q + rad N Q q), SPp L₁ U₁ α * SPp L₂ U₂ α * ∑ s ∈ S, (w s : ℂ) * ex (-(((m - s : ℤ) : ℝ) * α))).re",
+   "doc": "**Multi-shift major-arc lower bound** (prime-only weights, arc-sum form). For nonnegative weights `w_s` and `m - s` even for all `s ∈ S`, the real part of `∑_arcs ∫ S₁ S₂ ∑_s w_s e(-(m - s) α)` is at least `∑_s w_s ρ(m - s) (1 - 21·3^{ω_Q(m-s)}/√Q)` minus the explicit errors.",
+   "use": "GRH major-arc lower bound, several shifts."
+  },
+  {
+   "name": "MajorArcGRH.major_arc_shifts_lower_prime_desk",
+   "signature": "theorem major_arc_shifts_lower_prime_desk (hGRH : GRHH) {N M Q : ℕ} (hN : 16 ≤ N) (hQ : 2 ≤ Q) (hQM : 2 * Q ^ 2 < M) (hMN : M ≤ N) (hNM : N ≤ 2 * M) {L₁ U₁ L₂ U₂ : ℕ} (h₁ : L₁ ≤ U₁) (hU₁ : U₁ ≤ N) (h₂ : L₂ ≤ U₂) (hU₂ : U₂ ≤ N) (m : ℤ) (S : Finset ℤ) (w : ℤ → ℝ) (hw : ∀ s ∈ S, 0 ≤ w s) (hev : ∀ s ∈ S, Even (m - s)) : ∑ s ∈ S, w s * (rho L₁ U₁ L₂ U₂ (m - s) : ℝ) * (1 - 21 * 3 ^ omegaQ Q (m - s) / Real.sqrt Q) - ((∑ s ∈ S, w s) * (72 * (Km + 1) * ((Q : ℝ) ^ 2 * Real.sqrt Q) * Real.sqrt N * (Real.log N ^ 2 * (Real.log N + 1))) + ∑ s ∈ S, w s * ∑ q ∈ Icc 1 Q, ‖mq q ^ 2 * cq q (m - s)‖ * ((q : ℝ) * M / (2 * Q))) ≤ (∫ t in (0 : ℝ)..1, (deskArcs M Q).indicator (fun t => SPp L₁ U₁ t * SPp L₂ U₂ t * ∑ s ∈ S, (w s : ℂ) * ex (-(((m - s : ℤ) : ℝ) * t))) t).re",
+   "doc": "**Multi-shift major-arc lower bound in the desk form** (prime-only weights).",
+   "use": "Same in the desk ∫₀¹ form."
   }
  ],
- "major_arc_module": "lean/TwistedPrimeSumGRH/MajorArcGRH.lean and MajorArcDesk.lean (namespace MajorArcGRH; guide docs/MAJOR_ARCS_GRH.md)"
+ "major_arc_module": "lean/TwistedPrimeSumGRH/MajorArcGRH.lean, MajorArcDesk.lean and MajorArcSingular.lean (namespace MajorArcGRH; guide docs/MAJOR_ARCS_GRH.md)"
 }
